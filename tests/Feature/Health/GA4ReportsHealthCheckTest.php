@@ -12,7 +12,13 @@ use Capell\GA4Reports\Models\GA4ReportsSyncRun;
 use Capell\GA4Reports\Settings\GA4ReportsSettings;
 use Capell\GA4Reports\Tests\Fakes\FakeGA4ReportsDataClient;
 use Capell\GA4Reports\Tests\GA4ReportsTestCase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 
 uses(GA4ReportsTestCase::class);
@@ -44,6 +50,106 @@ function createGA4ReportsHealthCredentialsFile(string $prefix = 'ga4-reports-cre
 
 it('reports a compatible capell api version', function (): void {
     expect(Ga4ReportsHealthCheck::compatibleCapellApiVersion())->toBe('^1.0');
+});
+
+it('runs the manifest doctor without syncing snapshots, acquiring locks or contacting GA4', function (): void {
+    $credentialsPath = createGA4ReportsHealthCredentialsFile();
+    instanceGA4ReportsSettings(enabled: true, propertyId: '123456789', credentialsPath: $credentialsPath);
+    GA4ReportsSyncRun::query()->create([
+        'property_id' => '123456789',
+        'status' => 'succeeded',
+        'window_start' => Date::now()->subDay()->toDateString(),
+        'window_end' => Date::now()->subDay()->toDateString(),
+        'started_at' => Date::now()->subMinutes(5),
+        'finished_at' => Date::now()->subMinute(),
+    ]);
+    Http::preventStrayRequests();
+    Http::fake();
+    Bus::fake();
+    Cache::partialMock()->shouldNotReceive('lock', 'put', 'forget', 'flush');
+    $client = Mockery::mock(GA4ReportsDataClientInterface::class);
+    $client->shouldNotReceive('dailyMetrics', 'pageMetrics');
+
+    app()->instance(GA4ReportsDataClientInterface::class, $client);
+    $manifest = json_decode(File::get(__DIR__ . '/../../../capell.json'), true, flags: JSON_THROW_ON_ERROR);
+    if (! is_array($manifest) || ! is_array($manifest['commands'] ?? null) || ! is_string($manifest['commands']['doctor'] ?? null)) {
+        throw new RuntimeException('Expected a manifest doctor command.');
+    }
+
+    $command = $manifest['commands']['doctor'];
+    expect($command)->toBe('capell:ga4-reports-doctor');
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+
+    try {
+        $exit = Artisan::call($command, ['--json' => true]);
+        $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+        if (! is_array($report) || ! is_string($report['status'] ?? null) || ! is_array($report['checks'] ?? null)) {
+            throw new RuntimeException('Expected a structured doctor report.');
+        }
+
+        $queries = DB::getQueryLog();
+
+        expect($exit)->toBe(1)
+            ->and($report['status'])->toBe('unverified')
+            ->and(array_column($report['checks'], 'evidence'))->toContain(['state' => 'unverified']);
+        foreach ($queries as $query) {
+            expect($query['query'])->not->toMatch('/^\s*(insert|update|delete|replace|create|alter|drop)\b/i');
+        }
+
+        Http::assertNothingSent();
+        Bus::assertNothingDispatched();
+    } finally {
+        DB::disableQueryLog();
+        DB::flushQueryLog();
+        unlink($credentialsPath);
+    }
+});
+
+it('probes the API only on explicit request without running the snapshot sync', function (): void {
+    $credentialsPath = createGA4ReportsHealthCredentialsFile();
+    instanceGA4ReportsSettings(enabled: true, propertyId: '123456789', credentialsPath: $credentialsPath);
+    $client = Mockery::mock(GA4ReportsDataClientInterface::class);
+    $client->shouldReceive('isConfigured')->once()->andReturn(true);
+    $client->shouldReceive('dailyMetrics')->once()->andReturn([]);
+    $client->shouldNotReceive('pageMetrics');
+    app()->instance(GA4ReportsDataClientInterface::class, $client);
+    $runsBefore = GA4ReportsSyncRun::query()->count();
+
+    try {
+        $this->artisan('capell:ga4-reports-doctor', ['--probe-api' => true, '--json' => true])
+            ->expectsOutputToContain('accepted a read probe')
+            ->assertFailed();
+
+        expect(GA4ReportsSyncRun::query()->count())->toBe($runsBefore);
+    } finally {
+        unlink($credentialsPath);
+    }
+});
+
+it('reports an unhealthy configuration as failed rather than unverified', function (): void {
+    instanceGA4ReportsSettings(enabled: true, propertyId: '', credentialsPath: '');
+
+    $this->artisan('capell:ga4-reports-doctor', ['--json' => true])
+        ->expectsOutputToContain('"status": "failed"')
+        ->assertFailed();
+});
+
+it('reports a disabled integration without claiming an API probe ran', function (): void {
+    instanceGA4ReportsSettings(enabled: false, propertyId: '', credentialsPath: '');
+    Http::fake();
+
+    $exit = Artisan::call('capell:ga4-reports-doctor', ['--json' => true]);
+    $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+    if (! is_array($report) || ! is_string($report['status'] ?? null) || ! is_array($report['checks'] ?? null)) {
+        throw new RuntimeException('Expected a structured doctor report.');
+    }
+
+    expect($exit)->toBe(0)
+        ->and($report['status'])->toBe('passed')
+        ->and(array_column($report['checks'], 'evidence'))->toContain(['state' => 'not_applicable']);
+
+    Http::assertNothingSent();
 });
 
 it('runs real diagnostics returning check results', function (): void {

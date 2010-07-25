@@ -13,6 +13,7 @@ use Capell\Admin\Facades\CapellAdmin;
 use Capell\Core\Facades\CapellCore;
 use Capell\GA4Reports\Actions\BuildGA4ReportsOverviewAction;
 use Capell\GA4Reports\Actions\BuildGA4ReportsWindowAction;
+use Capell\GA4Reports\Console\Commands\GA4ReportsDoctorCommand;
 use Capell\GA4Reports\Console\Commands\PruneGA4ReportsSyncRunsCommand;
 use Capell\GA4Reports\Console\Commands\SyncGA4ReportsCommand;
 use Capell\GA4Reports\Data\GA4ReportsOverviewData;
@@ -63,7 +64,7 @@ final class AdminServiceProvider extends ServiceProvider
             return $this;
         }
 
-        $this->commands([SyncGA4ReportsCommand::class, PruneGA4ReportsSyncRunsCommand::class]);
+        $this->commands([SyncGA4ReportsCommand::class, PruneGA4ReportsSyncRunsCommand::class, GA4ReportsDoctorCommand::class]);
 
         return $this;
     }

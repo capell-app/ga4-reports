@@ -6,6 +6,7 @@ namespace Capell\GA4Reports\Health;
 
 use Capell\Core\Contracts\Extensions\ChecksExtensionHealth;
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
+use Capell\Core\Enums\Diagnostics\DoctorCheckSeverity;
 use Capell\Core\Facades\CapellCore;
 use Capell\GA4Reports\Actions\CheckGA4ReportsCredentialsPathAction;
 use Capell\GA4Reports\Actions\ResolveGA4ReportsConfigAction;
@@ -31,9 +32,11 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
     }
 
     /**
+     * Existing extension health checks include the API probe; CLI callers must opt in.
+     *
      * @return Collection<int, DoctorCheckResultData>
      */
-    public static function runDiagnostics(): Collection
+    public static function runDiagnostics(bool $probeApi = true): Collection
     {
         $check = new self;
 
@@ -42,7 +45,7 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
             $check->modelAvailabilityCheck(),
             $check->configurationCheck(),
             $check->lastSyncRecencyCheck(),
-            $check->dataClientReachabilityCheck(),
+            $probeApi ? $check->dataClientReachabilityCheck() : $check->unprobedDataClientCheck(),
         ]);
     }
 
@@ -403,6 +406,29 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
         } catch (Throwable) {
             return null;
         }
+    }
+
+    private function unprobedDataClientCheck(): DoctorCheckResultData
+    {
+        $config = $this->resolveConfig();
+
+        if ($config instanceof GA4ReportsConfigData && ! $config->enabled) {
+            return new DoctorCheckResultData(
+                label: (string) __('capell-ga4-reports::doctor.api_label'),
+                passed: true,
+                message: (string) __('capell-ga4-reports::doctor.api_disabled'),
+                evidence: ['state' => 'not_applicable'],
+            );
+        }
+
+        return new DoctorCheckResultData(
+            label: (string) __('capell-ga4-reports::doctor.api_label'),
+            passed: false,
+            message: (string) __('capell-ga4-reports::doctor.api_unverified'),
+            remediation: (string) __('capell-ga4-reports::doctor.api_probe'),
+            severity: DoctorCheckSeverity::Warning,
+            evidence: ['state' => 'unverified'],
+        );
     }
 
     /**
