@@ -6,6 +6,7 @@ namespace Capell\GA4Reports\Providers;
 
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
+use Capell\Core\Support\Settings\SettingsGroupMetadata;
 use Capell\Core\Support\Settings\SettingsSchemaRegistry;
 use Capell\GA4Reports\Actions\ResolveGA4ReportsConfigAction;
 use Capell\GA4Reports\Contracts\GA4ReportsDataClientInterface;
@@ -16,7 +17,8 @@ use Capell\GA4Reports\Models\GA4ReportsSyncRun;
 use Capell\GA4Reports\Settings\GA4ReportsSettings;
 use Capell\GA4Reports\Settings\GA4ReportsSettingsMigrationProvider;
 use Capell\GA4Reports\Support\Insights\GA4ReportsDataClient;
-use Capell\GA4Reports\Support\Insights\NullGA4ReportsDataClient;
+use Filament\Support\Icons\Heroicon;
+use Override;
 use Spatie\LaravelPackageTools\Package;
 
 final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
@@ -77,7 +79,8 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
         ], 'capell-ga4-reports-settings');
     }
 
-    private function isPackageInstalled(): bool
+    #[Override]
+    protected function isPackageInstalled(): bool
     {
         return CapellCore::isPackageInstalled(self::$packageName);
     }
@@ -99,6 +102,14 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
         $registry = $this->app->make(SettingsSchemaRegistry::class);
 
         $registry->registerSettingsClass('ga4_reports', GA4ReportsSettings::class);
+        $registry->registerMetadata(new SettingsGroupMetadata(
+            group: 'ga4_reports',
+            label: 'capell-ga4-reports::settings.title',
+            icon: Heroicon::OutlinedChartBarSquare,
+            navigationGroup: 'capell-admin::navigation.group_monitoring',
+            navigationSort: 90,
+            packageName: self::$packageName,
+        ));
         $registry->register('ga4_reports', GA4ReportsSettingsSchema::class);
 
         return $this;
@@ -120,10 +131,6 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
                 'property_id' => $resolvedConfig->propertyId,
                 'credentials_path' => $resolvedConfig->credentialsPath,
             ];
-
-            if (! is_array($config)) {
-                return new NullGA4ReportsDataClient;
-            }
 
             return new GA4ReportsDataClient($config);
         });
