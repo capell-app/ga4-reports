@@ -6,7 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^4.0",
     "version": "4.x-dev",
-    "description": "GA4 Reports provides dashboard reporting for Capell.",
+    "description": "GA4 Reports brings Google Analytics 4 into the Capell admin as cached daily snapshots, so owners see traffic trends, top pages, sessions, and conversions beside the content they manage. A scheduled sync authenticates with a Google service account, stores a configurable window locally, and powers dashboard widgets and overview stats that never call GA4 at render time. Setup status, sync history, and a swappable data-client contract keep the integration transparent and testable. Built for marketing and growth teams who want analytics signal in the CMS without standing up a separate reporting tool.",
     "product": {
         "group": "Capell Growth",
         "tier": "premium",
@@ -36,7 +36,7 @@
         "install": null,
         "setup": null,
         "demo": null,
-        "doctor": null
+        "doctor": "capell:ga4-reports-sync"
     },
     "settings": [],
     "permissions": [],
@@ -44,12 +44,25 @@
     "performance": {
         "frontendRenderBudgetMs": 0,
         "adminQueryBudget": 40,
-        "cacheTags": [],
+        "cacheTags": ["ga4-reports"],
         "cacheSafety": {
-            "cacheable": false,
-            "variesBy": [],
+            "cacheable": true,
+            "variesBy": ["property_id", "date_range", "limit"],
             "sensitiveOutput": false,
-            "invalidationSources": [],
+            "invalidationSources": [
+                {
+                    "model": "Capell\\GA4Reports\\Models\\GA4ReportsDailyMetric",
+                    "events": ["created", "updated", "deleted"]
+                },
+                {
+                    "model": "Capell\\GA4Reports\\Models\\GA4ReportsPageMetric",
+                    "events": ["created", "updated", "deleted"]
+                },
+                {
+                    "model": "Capell\\GA4Reports\\Models\\GA4ReportsSyncRun",
+                    "events": ["created", "updated", "deleted"]
+                }
+            ],
             "queueInvalidation": false
         }
     },
@@ -69,12 +82,27 @@
         "privateDocsRequested": true
     },
     "marketplace": {
-        "summary": "GA4 Reports provides dashboard reporting for Capell.",
+        "summary": "Pull Google Analytics 4 traffic, top-page, and conversion snapshots into your Capell admin on a daily schedule — no per-pageview API calls, no leaving the CMS.",
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",
                 "alt": "GA4 Reports extension preview image",
                 "caption": "GA4 Reports extension preview"
+            },
+            {
+                "path": "docs/screenshots/ga4-reports-dashboard-page.png",
+                "alt": "GA4 Reports admin dashboard with traffic trend, top pages, conversions, and sync state",
+                "caption": "GA4 reports dashboard"
+            },
+            {
+                "path": "docs/screenshots/ga4-reports-setup-status.png",
+                "alt": "GA4 Reports setup status widget showing property, credentials, and sync readiness",
+                "caption": "Setup status widget"
+            },
+            {
+                "path": "docs/screenshots/ga4-reports-settings.png",
+                "alt": "GA4 Reports settings for property ID, credentials, route slug, sync window, and enabled state",
+                "caption": "GA4 reports settings"
             }
         ],
         "categories": ["admin", "console", "growth"]
