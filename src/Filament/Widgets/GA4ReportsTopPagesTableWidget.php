@@ -7,6 +7,7 @@ namespace Capell\GA4Reports\Filament\Widgets;
 use Capell\Admin\Filament\Concerns\GatedByRoleAndSettings;
 use Capell\GA4Reports\Actions\BuildTopGA4ReportsPagesAction;
 use Capell\GA4Reports\Data\GA4ReportsTopPageData;
+use Capell\GA4Reports\Data\GA4ReportsWindowData;
 use Capell\GA4Reports\Filament\Widgets\Concerns\BuildsGA4ReportsDashboardWindow;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -67,15 +68,15 @@ final class GA4ReportsTopPagesTableWidget extends BaseWidget
     }
 
     /**
-     * @return Collection<array-key, mixed>
+     * @return Collection<int, array{id: string, page_path: string, page_title: string|null, screen_page_views: int, comparison: string, sessions: int, total_users: int, conversions: int}>
      */
     private function getRecords(): Collection
     {
         $window = $this->getGA4ReportsWindow();
-        $previousPages = $window === null
-            ? collect()
-            : collect(BuildTopGA4ReportsPagesAction::run($this->getPreviousGA4ReportsWindow($window), 100))
-                ->keyBy(fn (GA4ReportsTopPageData $page): string => $page->pagePath);
+        $previousPages = $window instanceof GA4ReportsWindowData
+            ? collect(BuildTopGA4ReportsPagesAction::run($this->getPreviousGA4ReportsWindow($window), 100))
+                ->keyBy(fn (GA4ReportsTopPageData $page): string => $page->pagePath)
+            : collect();
 
         return collect(BuildTopGA4ReportsPagesAction::run($window, 100))
             ->map(fn (GA4ReportsTopPageData $page, int $index): array => [
@@ -83,7 +84,7 @@ final class GA4ReportsTopPagesTableWidget extends BaseWidget
                 'page_path' => $page->pagePath,
                 'page_title' => $page->pageTitle,
                 'screen_page_views' => $page->screenPageViews,
-                'comparison' => $this->formatDelta($page->screenPageViews, $previousPages->get($page->pagePath)?->screenPageViews ?? 0),
+                'comparison' => $this->formatDelta($page->screenPageViews, $previousPages->get($page->pagePath)->screenPageViews ?? 0),
                 'sessions' => $page->sessions,
                 'total_users' => $page->totalUsers,
                 'conversions' => $page->conversions,
