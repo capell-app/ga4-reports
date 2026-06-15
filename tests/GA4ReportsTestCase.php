@@ -14,6 +14,7 @@ use Illuminate\Foundation\Application;
 use Livewire\LivewireServiceProvider;
 use Override;
 use ReflectionMethod;
+use RuntimeException;
 
 class GA4ReportsTestCase extends AbstractTestCase
 {
