@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\GA4Reports\Filament\Widgets;
 
-use Capell\Admin\Contracts\CapellWidgetContract;
+use Capell\Admin\Contracts\CapellFilamentWidgetContract;
 use Capell\Admin\Filament\Concerns\GatedByRoleAndSettings;
 use Capell\GA4Reports\Actions\BuildGA4ReportsOverviewAction;
 use Capell\GA4Reports\Data\GA4ReportsOverviewData;
@@ -16,7 +16,7 @@ use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Support\Collection;
 use Override;
 
-final class GA4ReportsOverviewStatsWidget extends BaseWidget implements CapellWidgetContract
+final class GA4ReportsOverviewStatsFilamentWidget extends BaseWidget implements CapellFilamentWidgetContract
 {
     use BuildsGA4ReportsDashboardWindow;
     use GatedByRoleAndSettings;
