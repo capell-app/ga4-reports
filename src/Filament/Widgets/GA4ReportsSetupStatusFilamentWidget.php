@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\GA4Reports\Filament\Widgets;
 
-use Capell\Admin\Contracts\CapellWidgetContract;
+use Capell\Admin\Contracts\CapellFilamentWidgetContract;
 use Capell\Admin\Filament\Concerns\GatedByRoleAndSettings;
 use Capell\GA4Reports\Actions\CheckGA4ReportsCredentialsPathAction;
 use Capell\GA4Reports\Actions\ResolveGA4ReportsConfigAction;
@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Override;
 
-final class GA4ReportsSetupStatusWidget extends BaseWidget implements CapellWidgetContract
+final class GA4ReportsSetupStatusFilamentWidget extends BaseWidget implements CapellFilamentWidgetContract
 {
     use GatedByRoleAndSettings;
 

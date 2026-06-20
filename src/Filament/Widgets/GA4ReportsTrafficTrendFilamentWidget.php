@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\GA4Reports\Filament\Widgets;
 
-use Capell\Admin\Contracts\CapellWidgetContract;
+use Capell\Admin\Contracts\CapellFilamentWidgetContract;
 use Capell\Admin\Filament\Concerns\GatedByRoleAndSettings;
 use Capell\Admin\Filament\Concerns\HasLineChartOptions;
 use Capell\GA4Reports\Actions\BuildGA4ReportsTrendAction;
@@ -14,7 +14,7 @@ use Capell\GA4Reports\Filament\Widgets\Concerns\BuildsGA4ReportsDashboardWindow;
 use Filament\Widgets\ChartWidget;
 use Override;
 
-final class GA4ReportsTrafficTrendWidget extends ChartWidget implements CapellWidgetContract
+final class GA4ReportsTrafficTrendFilamentWidget extends ChartWidget implements CapellFilamentWidgetContract
 {
     use BuildsGA4ReportsDashboardWindow;
     use GatedByRoleAndSettings;
