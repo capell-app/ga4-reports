@@ -52,6 +52,38 @@
             "url": "/screenshot-fixtures/ga4-reports/ga4-reports-settings",
             "waitFor": ".ga4-reports",
             "colorSchemes": ["light"]
+        },
+        {
+            "id": "ga4-reports-sync-history",
+            "title": "GA4 Reports sync history.",
+            "package": "ga4-reports",
+            "surface": "admin",
+            "targetType": "admin-page",
+            "target": "/admin/ga4-reports",
+            "required": false,
+            "notes": "Capture once fixture data can show the latest successful sync, stale data warning, and failed sync context without real Google credentials.",
+            "useCase": "A site owner checks whether the analytics snapshot is fresh enough to trust.",
+            "screenshotPath": "packages/ga4-reports/docs/screenshots/ga4-reports-sync-history.png",
+            "scenario": "admin-index",
+            "url": "/screenshot-fixtures/ga4-reports/ga4-reports-sync-history",
+            "waitFor": ".ga4-reports",
+            "colorSchemes": ["light"]
+        },
+        {
+            "id": "ga4-reports-top-pages-detail",
+            "title": "GA4 Reports top pages detail.",
+            "package": "ga4-reports",
+            "surface": "admin",
+            "targetType": "admin-page",
+            "target": "/admin/ga4-reports",
+            "required": false,
+            "notes": "Capture a seeded report state with top pages, sessions, conversions, and change indicators over the configured window.",
+            "useCase": "A content editor uses GA4 page performance data to decide which Capell pages need attention.",
+            "screenshotPath": "packages/ga4-reports/docs/screenshots/ga4-reports-top-pages-detail.png",
+            "scenario": "admin-index",
+            "url": "/screenshot-fixtures/ga4-reports/ga4-reports-top-pages-detail",
+            "waitFor": ".ga4-reports",
+            "colorSchemes": ["light"]
         }
     ]
 }
