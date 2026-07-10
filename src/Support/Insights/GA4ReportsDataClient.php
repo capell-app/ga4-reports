@@ -24,6 +24,8 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
 {
     private const string SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
 
+    private const string TOKEN_URI = 'https://oauth2.googleapis.com/token';
+
     private const int PAGE_METRIC_PAGE_SIZE = 250;
 
     private const int MAX_PAGE_METRIC_ROWS = 5000;
@@ -319,7 +321,7 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
     }
 
     /**
-     * @return array{client_email:string,private_key:string,token_uri?:string}
+     * @return array{client_email:string,private_key:string}
      */
     private function credentials(): array
     {
@@ -346,11 +348,11 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
         $privateKey = is_string($credentials['private_key'] ?? null) ? $credentials['private_key'] : '';
 
         throw_if($clientEmail === '' || $privateKey === '', GA4ReportsApiException::class, 'GA4 Reports credentials file is missing service account values.');
+        $this->validateTokenUri($credentials['token_uri'] ?? null);
 
         return [
             'client_email' => $clientEmail,
             'private_key' => $privateKey,
-            'token_uri' => is_string($credentials['token_uri'] ?? null) ? $credentials['token_uri'] : 'https://oauth2.googleapis.com/token',
         ];
     }
 
@@ -362,7 +364,7 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
         }
 
         $credentials = $this->credentials();
-        $cacheKey = $this->accessTokenCacheKey($credentials['client_email'], $credentials['token_uri'] ?? 'https://oauth2.googleapis.com/token');
+        $cacheKey = $this->accessTokenCacheKey($credentials['client_email']);
         $cachedAccessToken = $this->cachedAccessToken($cacheKey, $now);
 
         if ($cachedAccessToken !== null) {
@@ -373,12 +375,13 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
         $assertion = $this->jwt([
             'iss' => $credentials['client_email'],
             'scope' => self::SCOPE,
-            'aud' => $credentials['token_uri'] ?? 'https://oauth2.googleapis.com/token',
+            'aud' => self::TOKEN_URI,
             'iat' => $issuedAt,
             'exp' => $issuedAt + 3600,
         ], $credentials['private_key']);
 
         $response = Http::asForm()
+            ->withoutRedirecting()
             ->timeout($this->httpTimeout())
             ->retry(
                 $this->httpRetryTimes(),
@@ -386,7 +389,7 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
                 fn (Throwable $exception, PendingRequest $request, ?string $method): bool => $this->shouldRetryHttpException($exception),
                 throw: false,
             )
-            ->post($credentials['token_uri'] ?? 'https://oauth2.googleapis.com/token', [
+            ->post(self::TOKEN_URI, [
                 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
                 'assertion' => $assertion,
             ]);
@@ -446,11 +449,11 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
         );
     }
 
-    private function accessTokenCacheKey(string $clientEmail, string $tokenUri): string
+    private function accessTokenCacheKey(string $clientEmail): string
     {
         return 'capell-ga4-reports:access-token:' . hash('sha256', implode('|', [
             $clientEmail,
-            $tokenUri,
+            self::TOKEN_URI,
             self::SCOPE,
         ]));
     }
@@ -510,6 +513,19 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
         $credentialsPath = $this->config['credentials_path'] ?? null;
 
         return is_string($credentialsPath) ? trim($credentialsPath) : '';
+    }
+
+    private function validateTokenUri(mixed $tokenUri): void
+    {
+        if ($tokenUri === null) {
+            return;
+        }
+
+        throw_unless(
+            is_string($tokenUri) && trim($tokenUri) === self::TOKEN_URI,
+            GA4ReportsApiException::class,
+            'GA4 Reports credentials file contains an unsupported service account token endpoint.',
+        );
     }
 
     private function httpTimeout(): int
