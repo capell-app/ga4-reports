@@ -22,6 +22,8 @@ use Throwable;
 
 final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
 {
+    private const string OAuthTokenUrl = 'https://oauth2.googleapis.com/token';
+
     private const string SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
 
     private const int PAGE_METRIC_PAGE_SIZE = 250;
@@ -350,7 +352,7 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
         return [
             'client_email' => $clientEmail,
             'private_key' => $privateKey,
-            'token_uri' => is_string($credentials['token_uri'] ?? null) ? $credentials['token_uri'] : 'https://oauth2.googleapis.com/token',
+            'token_uri' => self::OAuthTokenUrl,
         ];
     }
 
@@ -362,7 +364,7 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
         }
 
         $credentials = $this->credentials();
-        $cacheKey = $this->accessTokenCacheKey($credentials['client_email'], $credentials['token_uri'] ?? 'https://oauth2.googleapis.com/token');
+        $cacheKey = $this->accessTokenCacheKey($credentials['client_email'], self::OAuthTokenUrl);
         $cachedAccessToken = $this->cachedAccessToken($cacheKey, $now);
 
         if ($cachedAccessToken !== null) {
@@ -373,7 +375,7 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
         $assertion = $this->jwt([
             'iss' => $credentials['client_email'],
             'scope' => self::SCOPE,
-            'aud' => $credentials['token_uri'] ?? 'https://oauth2.googleapis.com/token',
+            'aud' => self::OAuthTokenUrl,
             'iat' => $issuedAt,
             'exp' => $issuedAt + 3600,
         ], $credentials['private_key']);
@@ -386,7 +388,8 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
                 fn (Throwable $exception, PendingRequest $request, ?string $method): bool => $this->shouldRetryHttpException($exception),
                 throw: false,
             )
-            ->post($credentials['token_uri'] ?? 'https://oauth2.googleapis.com/token', [
+            ->withoutRedirecting()
+            ->post(self::OAuthTokenUrl, [
                 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
                 'assertion' => $assertion,
             ]);

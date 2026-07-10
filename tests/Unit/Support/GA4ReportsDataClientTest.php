@@ -19,7 +19,7 @@ beforeEach(function (): void {
     Cache::flush();
 });
 
-function createGA4ReportsCredentialsFile(): string
+function createGA4ReportsCredentialsFile(string $tokenUri = 'https://oauth2.googleapis.com/token'): string
 {
     $credentialsPath = tempnam(sys_get_temp_dir(), 'ga4-credentials');
     $privateKey = openssl_pkey_new([
@@ -37,11 +37,35 @@ function createGA4ReportsCredentialsFile(): string
     file_put_contents($credentialsPath, json_encode([
         'client_email' => 'ga4-reports@example.iam.gserviceaccount.com',
         'private_key' => $privateKeyContents,
-        'token_uri' => 'https://oauth2.googleapis.com/token',
+        'token_uri' => $tokenUri,
     ], JSON_THROW_ON_ERROR));
 
     return $credentialsPath;
 }
+
+it('pins service-account token exchanges to Google instead of credential supplied endpoints', function (): void {
+    $credentialsPath = createGA4ReportsCredentialsFile('https://127.0.0.1/token?secret=credential-secret');
+
+    Http::fake([
+        'https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'test-token'], 200),
+        'https://analyticsdata.googleapis.com/*' => Http::response(['rows' => []], 200),
+    ]);
+
+    (new GA4ReportsDataClient([
+        'enabled' => true,
+        'property_id' => '123',
+        'credentials_path' => $credentialsPath,
+    ]))->dailyMetrics(new GA4ReportsWindowData(
+        CarbonImmutable::now()->subDay(),
+        CarbonImmutable::now(),
+        '123',
+    ));
+
+    unlink($credentialsPath);
+
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://oauth2.googleapis.com/token');
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '127.0.0.1'));
+});
 
 /**
  * @return array{dimensionValues: list<array{value: string}>, metricValues: list<array{value: string}>}
