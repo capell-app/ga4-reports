@@ -340,7 +340,7 @@ it('redacts credential values from persisted GA4 sync failures', function (): vo
     app()->instance(GA4ReportsDataClientInterface::class, new FakeGA4ReportsDataClient(
         configured: true,
         shouldFail: true,
-        failureMessage: 'Authorization: Bearer access-token-secret private_key=private-key-secret path=' . $credentialsPath,
+        failureMessage: 'Authorization: Bearer access-token-secret private_key=private-key-secret token_uri=https://oauth2.example.test/token path=' . $credentialsPath,
     ));
 
     try {
@@ -353,7 +353,9 @@ it('redacts credential values from persisted GA4 sync failures', function (): vo
     expect($result->synced)->toBeFalse()
         ->and($syncRun?->error_message)->toContain('Authorization: Bearer [redacted]')
         ->and($syncRun?->error_message)->toContain('private_key=[redacted]')
+        ->and($syncRun?->error_message)->toContain('token_uri=[redacted]')
         ->and($syncRun?->error_message)->not->toContain('access-token-secret')
         ->and($syncRun?->error_message)->not->toContain('private-key-secret')
+        ->and($syncRun?->error_message)->not->toContain('oauth2.example.test')
         ->and($syncRun?->error_message)->not->toContain($credentialsPath);
 });

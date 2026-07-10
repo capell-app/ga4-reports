@@ -19,7 +19,7 @@ beforeEach(function (): void {
     Cache::flush();
 });
 
-function createGA4ReportsCredentialsFile(): string
+function createGA4ReportsCredentialsFile(string $tokenUri = 'https://oauth2.googleapis.com/token'): string
 {
     $credentialsPath = tempnam(sys_get_temp_dir(), 'ga4-credentials');
     $privateKey = openssl_pkey_new([
@@ -37,7 +37,7 @@ function createGA4ReportsCredentialsFile(): string
     file_put_contents($credentialsPath, json_encode([
         'client_email' => 'ga4-reports@example.iam.gserviceaccount.com',
         'private_key' => $privateKeyContents,
-        'token_uri' => 'https://oauth2.googleapis.com/token',
+        'token_uri' => $tokenUri,
     ], JSON_THROW_ON_ERROR));
 
     return $credentialsPath;
@@ -93,6 +93,59 @@ it('is not configured without all required config values', function (): void {
         ->isConfigured()->toBeFalse()
         ->and(new GA4ReportsDataClient(['enabled' => true, 'property_id' => '123', 'credentials_path' => '']))
         ->isConfigured()->toBeFalse();
+});
+
+it('rejects credentials with an unsupported token endpoint before sending a request', function (): void {
+    $credentialsPath = createGA4ReportsCredentialsFile('http://127.0.0.1/token');
+
+    Http::fake();
+
+    $client = new GA4ReportsDataClient([
+        'enabled' => true,
+        'property_id' => '123456789',
+        'credentials_path' => $credentialsPath,
+    ]);
+
+    expect(fn (): array => $client->dailyMetrics(new GA4ReportsWindowData(
+        startsAt: CarbonImmutable::parse('2026-05-04'),
+        endsAt: CarbonImmutable::parse('2026-05-04'),
+        propertyId: '123456789',
+    )))->toThrow(GA4ReportsApiException::class, 'unsupported service account token endpoint');
+
+    unlink($credentialsPath);
+
+    Http::assertNothingSent();
+});
+
+it('disables redirect following on the GA4 token request', function (): void {
+    $credentialsPath = createGA4ReportsCredentialsFile();
+    $options = [];
+
+    Http::fake(function (Request $request, array $requestOptions) use (&$options): PromiseInterface {
+        if ($request->url() === 'https://oauth2.googleapis.com/token') {
+            $options = $requestOptions;
+
+            return Http::response(['access_token' => 'test-token'], 200);
+        }
+
+        return Http::response(['rows' => []], 200);
+    });
+
+    $client = new GA4ReportsDataClient([
+        'enabled' => true,
+        'property_id' => '123456789',
+        'credentials_path' => $credentialsPath,
+    ]);
+
+    $client->dailyMetrics(new GA4ReportsWindowData(
+        startsAt: CarbonImmutable::parse('2026-05-04'),
+        endsAt: CarbonImmutable::parse('2026-05-04'),
+        propertyId: '123456789',
+    ));
+
+    unlink($credentialsPath);
+
+    expect(data_get($options, 'allow_redirects'))->toBeFalse();
 });
 
 it('maps GA4 daily and page report rows into data objects', function (): void {
