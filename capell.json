@@ -86,11 +86,18 @@
             "frequencyConfig": "capell-ga4-reports.sync_cron"
         },
         {
+            "type": "scheduled-job",
+            "class": "Capell\\GA4Reports\\Manifest\\GA4ReportsRetentionScheduleContribution",
+            "command": "capell:ga4-reports-prune",
+            "frequency": "daily"
+        },
+        {
             "type": "console-command",
             "class": "Capell\\GA4Reports\\Manifest\\GA4ReportsConsoleCommandsContribution",
-            "commands": ["capell:ga4-reports-sync", "ga4-reports:sync"],
+            "commands": ["capell:ga4-reports-sync", "ga4-reports:sync", "capell:ga4-reports-prune"],
             "commandClasses": [
-                "Capell\\GA4Reports\\Console\\Commands\\SyncGA4ReportsCommand"
+                "Capell\\GA4Reports\\Console\\Commands\\SyncGA4ReportsCommand",
+                "Capell\\GA4Reports\\Console\\Commands\\PruneGA4ReportsSyncRunsCommand"
             ]
         },
         {
@@ -119,7 +126,8 @@
         "install": null,
         "setup": null,
         "demo": null,
-        "doctor": "capell:ga4-reports-sync"
+        "doctor": "capell:ga4-reports-sync",
+        "prune": "capell:ga4-reports-prune"
     },
     "settings": ["Capell\\GA4Reports\\Settings\\GA4ReportsSettings"],
     "permissions": [],

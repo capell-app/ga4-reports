@@ -13,6 +13,7 @@ use Capell\Admin\Facades\CapellAdmin;
 use Capell\Core\Facades\CapellCore;
 use Capell\GA4Reports\Actions\BuildGA4ReportsOverviewAction;
 use Capell\GA4Reports\Actions\BuildGA4ReportsWindowAction;
+use Capell\GA4Reports\Console\Commands\PruneGA4ReportsSyncRunsCommand;
 use Capell\GA4Reports\Console\Commands\SyncGA4ReportsCommand;
 use Capell\GA4Reports\Data\GA4ReportsOverviewData;
 use Capell\GA4Reports\Filament\Pages\GA4ReportsPage;
@@ -62,7 +63,7 @@ final class AdminServiceProvider extends ServiceProvider
             return $this;
         }
 
-        $this->commands([SyncGA4ReportsCommand::class]);
+        $this->commands([SyncGA4ReportsCommand::class, PruneGA4ReportsSyncRunsCommand::class]);
 
         return $this;
     }
@@ -157,6 +158,11 @@ final class AdminServiceProvider extends ServiceProvider
                 ->command('capell:ga4-reports-sync')
                 ->cron($this->syncCronExpression())
                 ->withoutOverlapping(is_numeric($overlapMinutes) ? max(1, (int) $overlapMinutes) : 120)
+                ->onOneServer();
+            $schedule
+                ->command('capell:ga4-reports-prune')
+                ->daily()
+                ->withoutOverlapping()
                 ->onOneServer();
         });
 

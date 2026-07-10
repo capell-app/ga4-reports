@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Manifest\ManifestValidator;
+use Capell\GA4Reports\Console\Commands\PruneGA4ReportsSyncRunsCommand;
 use Capell\GA4Reports\Console\Commands\SyncGA4ReportsCommand;
 use Capell\GA4Reports\Contracts\GA4ReportsDataClientInterface;
 use Capell\GA4Reports\Filament\Pages\GA4ReportsPage;
@@ -20,6 +21,7 @@ use Capell\GA4Reports\Manifest\GA4ReportsDashboardFilamentWidgetsContribution;
 use Capell\GA4Reports\Manifest\GA4ReportsHealthContribution;
 use Capell\GA4Reports\Manifest\GA4ReportsModelsContribution;
 use Capell\GA4Reports\Manifest\GA4ReportsOverviewStatsContribution;
+use Capell\GA4Reports\Manifest\GA4ReportsRetentionScheduleContribution;
 use Capell\GA4Reports\Manifest\GA4ReportsScheduledSyncContribution;
 use Capell\GA4Reports\Manifest\GA4ReportsSettingsContribution;
 use Capell\GA4Reports\Models\GA4ReportsDailyMetric;
@@ -117,10 +119,15 @@ it('declares implemented GA4 reporting contributions and validates manifest cont
             && ($contribution['class'] ?? null) === GA4ReportsScheduledSyncContribution::class
             && ($contribution['command'] ?? null) === 'capell:ga4-reports-sync'
             && ($contribution['frequencyConfig'] ?? null) === 'capell-ga4-reports.sync_cron'))->toBeTrue()
+        ->and($contributions->contains(fn (array $contribution): bool => ($contribution['type'] ?? null) === 'scheduled-job'
+            && ($contribution['class'] ?? null) === GA4ReportsRetentionScheduleContribution::class
+            && ($contribution['command'] ?? null) === 'capell:ga4-reports-prune'
+            && ($contribution['frequency'] ?? null) === 'daily'))->toBeTrue()
         ->and($contributions->contains(fn (array $contribution): bool => ($contribution['type'] ?? null) === 'console-command'
             && ($contribution['class'] ?? null) === GA4ReportsConsoleCommandsContribution::class
             && in_array('capell:ga4-reports-sync', $contribution['commands'] ?? [], true)
-            && in_array(SyncGA4ReportsCommand::class, $contribution['commandClasses'] ?? [], true)))->toBeTrue()
+            && in_array(SyncGA4ReportsCommand::class, $contribution['commandClasses'] ?? [], true)
+            && in_array(PruneGA4ReportsSyncRunsCommand::class, $contribution['commandClasses'] ?? [], true)))->toBeTrue()
         ->and($contributions->contains(fn (array $contribution): bool => ($contribution['type'] ?? null) === 'setting'
             && ($contribution['class'] ?? null) === GA4ReportsSettingsContribution::class
             && ($contribution['settingsClass'] ?? null) === GA4ReportsSettings::class
