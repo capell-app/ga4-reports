@@ -72,6 +72,7 @@ it('keeps package manifest requirements aligned with composer requirements', fun
             'ga4_reports_page_metrics',
         ])
         ->and($manifest['settings'])->toBe([GA4ReportsSettings::class])
+        ->and($manifest['permissions'])->toBe(['View:GA4ReportsPage'])
         ->and($manifest['providers']['runtime'])->toContain(GA4ReportsServiceProvider::class);
 });
 

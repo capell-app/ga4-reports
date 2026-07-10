@@ -122,7 +122,7 @@
         "doctor": "capell:ga4-reports-sync"
     },
     "settings": ["Capell\\GA4Reports\\Settings\\GA4ReportsSettings"],
-    "permissions": [],
+    "permissions": ["View:GA4ReportsPage"],
     "capabilities": ["ga4-reports", "ga4-reports-admin", "ga4-reports-console"],
     "security": {
         "riskTier": "sensitive",
