@@ -10,6 +10,6 @@ final class GA4ReportsHealthContribution implements ChecksExtensionHealth
 {
     public static function compatibleCapellApiVersion(): string
     {
-        return '^0.0';
+        return '^4.0';
     }
 }
