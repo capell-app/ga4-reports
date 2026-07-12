@@ -2,7 +2,7 @@
 
 <!-- prettier-ignore-start -->
 
-## What This Extension Adds
+## What This Plugin Adds
 
 GA4 Reports is an **Available**, **Schema-owning** Capell package in the **Capell Growth** product group. It ships as `capell-app/ga4-reports` and extends these surfaces: admin, console.
 
@@ -29,9 +29,15 @@ Status details:
 
 Screenshot contract: `docs/screenshots.json`.
 
+![GA4 Reports dashboard page](docs/screenshots/ga4-reports-dashboard-page.png)
+
+![GA4 Reports setup status widget](docs/screenshots/ga4-reports-setup-status.png)
+
 - GA4 Reports dashboard page (admin, required).
 - GA4 Reports setup status widget (admin, required).
 - GA4 Reports settings (admin, required).
+- GA4 Reports sync history (admin, optional).
+- GA4 Reports top pages detail (admin, optional).
 
 ## Technical Shape
 
@@ -42,11 +48,11 @@ Screenshot contract: `docs/screenshots.json`.
 - Settings classes: `GA4ReportsSettings`, `GA4ReportsSettingsMigrationProvider`.
 - Models: `GA4ReportsDailyMetric`, `GA4ReportsPageMetric`, `GA4ReportsSyncRun`.
 - Filament classes: `GA4ReportsPage`, `GA4ReportsDashboardSettingsContributor`, `GA4ReportsSettingsSchema`, `BuildsGA4ReportsDashboardWindow`, `GA4ReportsOverviewStatsFilamentWidget`, `GA4ReportsSetupStatusFilamentWidget`, `GA4ReportsTopPagesFilamentWidget`, `GA4ReportsTopPagesTableFilamentWidget`, `GA4ReportsTrafficTrendFilamentWidget`.
-- Actions: `BuildGA4ReportsDigestAction`, `BuildGA4ReportsOverviewAction`, `BuildGA4ReportsTrendAction`, `BuildGA4ReportsWindowAction`, `BuildTopGA4ReportsPagesAction`, `CheckGA4ReportsCredentialsPathAction`, `ExportGA4ReportsDigestCsvAction`, `PersistGA4ReportsDailyMetricAction`, `PersistGA4ReportsPageMetricAction`, `RedactGA4ReportsSyncErrorMessageAction`, `ResolveGA4ReportsConfigAction`, `SyncGA4ReportsMetricsAction`.
+- Actions: `BuildGA4ReportsDigestAction`, `BuildGA4ReportsOverviewAction`, `BuildGA4ReportsTrendAction`, `BuildGA4ReportsWindowAction`, `BuildTopGA4ReportsPagesAction`, `CheckGA4ReportsCredentialsPathAction`, `ExportGA4ReportsDigestCsvAction`, `PersistGA4ReportsDailyMetricAction`, `PersistGA4ReportsPageMetricAction`, `PruneGA4ReportsSyncRunsAction`, `RedactGA4ReportsSyncErrorMessageAction`, `ResolveGA4ReportsConfigAction`, `and 1 more`.
 - Data objects: `GA4ReportsConfigData`, `GA4ReportsCredentialsStatusData`, `GA4ReportsDailyMetricData`, `GA4ReportsDigestData`, `GA4ReportsOverviewData`, `GA4ReportsPageMetricData`, `GA4ReportsSyncResultData`, `GA4ReportsTopPageData`, `GA4ReportsTrendPointData`, `GA4ReportsWindowData`.
-- Command signatures: `capell:ga4-reports-sync`.
-- Console command classes: `SyncGA4ReportsCommand`.
-- Manifest contributions: `admin-page: Capell\GA4Reports\Manifest\GA4ReportsAdminPageContribution`, `console-command: Capell\GA4Reports\Manifest\GA4ReportsConsoleCommandsContribution`, `dashboard-widget: Capell\GA4Reports\Manifest\GA4ReportsDashboardFilamentWidgetsContribution`, `health-check: Capell\GA4Reports\Manifest\GA4ReportsHealthContribution`, `model: Capell\GA4Reports\Manifest\GA4ReportsModelsContribution`, `overview-stat: Capell\GA4Reports\Manifest\GA4ReportsOverviewStatsContribution`, `scheduled-job: Capell\GA4Reports\Manifest\GA4ReportsScheduledSyncContribution`, `setting: Capell\GA4Reports\Manifest\GA4ReportsSettingsContribution`.
+- Command signatures: `capell:ga4-reports-prune`, `capell:ga4-reports-sync`.
+- Console command classes: `PruneGA4ReportsSyncRunsCommand`, `SyncGA4ReportsCommand`.
+- Manifest contributions: `admin-page: Capell\GA4Reports\Manifest\GA4ReportsAdminPageContribution`, `console-command: Capell\GA4Reports\Manifest\GA4ReportsConsoleCommandsContribution`, `dashboard-widget: Capell\GA4Reports\Manifest\GA4ReportsDashboardFilamentWidgetsContribution`, `health-check: Capell\GA4Reports\Manifest\GA4ReportsHealthContribution`, `model: Capell\GA4Reports\Manifest\GA4ReportsModelsContribution`, `overview-stat: Capell\GA4Reports\Manifest\GA4ReportsOverviewStatsContribution`, `scheduled-job: Capell\GA4Reports\Manifest\GA4ReportsRetentionScheduleContribution`, `scheduled-job: Capell\GA4Reports\Manifest\GA4ReportsScheduledSyncContribution`, `setting: Capell\GA4Reports\Manifest\GA4ReportsSettingsContribution`.
 - Health checks: `Capell\GA4Reports\Health\Ga4ReportsHealthCheck`.
 - Blade views: `packages/ga4-reports/resources/views/filament/pages/ga4-reports.blade.php`.
 - Cache tags: `ga4-reports`.
@@ -62,13 +68,13 @@ Screenshot contract: `docs/screenshots.json`.
 ## Install Impact
 
 - Admin navigation: adds package-owned Filament classes when registered.
-- Permissions: none declared in `capell.json`.
+- Permissions: `View:GA4ReportsPage`.
 - Public routes: none detected in package route files.
 - Database changes: package migrations are declared.
 - Settings: `Capell\GA4Reports\Settings\GA4ReportsSettings`.
 - Queues or schedules: none detected in standard package paths.
 - Cache tags: `ga4-reports`.
-- Commands: `capell:ga4-reports-sync`.
+- Commands: `capell:ga4-reports-prune`, `capell:ga4-reports-sync`.
 
 ## Common Pitfalls
 
