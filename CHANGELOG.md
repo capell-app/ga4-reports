@@ -18,4 +18,4 @@ All notable changes to `capell-app/ga4-reports` will be documented in this file.
 - Fixed the stray "GA4 Reports 4" wording across the composer description, README, language file, credits doc, and sync command description.
 - Rewrote the marketplace summary and description for clarity and buyer benefit.
 
-- Prepared package metadata and documentation for ongoing Capell 4.x package work.
+- Prepared package metadata and documentation for ongoing Capell 0.0.x package work.
