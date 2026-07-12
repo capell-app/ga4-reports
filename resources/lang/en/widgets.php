@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'configured' => 'Configured',
+    'comparison' => 'Vs previous',
+    'conversions' => 'Key events',
+    'average_session_duration' => 'Avg. session duration',
+    'credentials_status' => 'Credentials file',
+    'engagement_rate' => 'Engagement rate',
+    'events' => 'Events',
+    'ga4_reports' => 'GA4 Reports',
+    'ga4_reports_hint' => 'GA4 Reports provides dashboard reporting for Capell.',
+    'last_status' => 'Last status',
+    'last_sync' => 'Last sync',
+    'last_error' => 'Last error',
+    'metric' => 'Metric',
+    'never' => 'Never',
+    'new_since_previous' => '+:value new',
+    'no' => 'No',
+    'no_change' => 'No change',
+    'not_available' => 'Not available',
+    'not_set' => 'Not set',
+    'overview' => 'GA4 Reports overview',
+    'page_path' => 'Page path',
+    'page_title' => 'Page title',
+    'previous_screen_page_views' => 'Previous views',
+    'previous_sessions' => 'Previous sessions',
+    'screen_page_views' => 'Views',
+    'sessions' => 'Sessions',
+    'sync_status' => 'GA4 Reports sync status',
+    'top_pages' => 'Top GA4 pages',
+    'total_users' => 'Users',
+    'traffic_trend' => 'GA4 Reports traffic trend',
+    'value' => 'Value',
+    'yes' => 'Yes',
+];

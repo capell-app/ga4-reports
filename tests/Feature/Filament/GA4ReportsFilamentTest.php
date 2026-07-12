@@ -1,0 +1,230 @@
+<?php
+
+declare(strict_types=1);
+
+use Capell\Admin\Contracts\DashboardSettingsContributor;
+use Capell\Admin\Enums\DashboardEnum;
+use Capell\Admin\Facades\CapellAdmin;
+use Capell\Admin\Support\Extensions\ExtensionManagementSurfaceRegistry;
+use Capell\Admin\Support\Extensions\ExtensionPageRegistry;
+use Capell\Core\Support\Settings\SettingsSchemaRegistry;
+use Capell\GA4Reports\Filament\Pages\GA4ReportsPage;
+use Capell\GA4Reports\Filament\Settings\Contributors\GA4ReportsDashboardSettingsContributor;
+use Capell\GA4Reports\Filament\Settings\GA4ReportsSettingsSchema;
+use Capell\GA4Reports\Filament\Widgets\GA4ReportsOverviewStatsFilamentWidget;
+use Capell\GA4Reports\Filament\Widgets\GA4ReportsSetupStatusFilamentWidget;
+use Capell\GA4Reports\Filament\Widgets\GA4ReportsTopPagesFilamentWidget;
+use Capell\GA4Reports\Filament\Widgets\GA4ReportsTopPagesTableFilamentWidget;
+use Capell\GA4Reports\Filament\Widgets\GA4ReportsTrafficTrendFilamentWidget;
+use Capell\GA4Reports\Models\GA4ReportsDailyMetric;
+use Capell\GA4Reports\Models\GA4ReportsPageMetric;
+use Capell\GA4Reports\Settings\GA4ReportsSettings;
+use Capell\GA4Reports\Tests\GA4ReportsTestCase;
+use Carbon\CarbonImmutable;
+use Livewire\Livewire;
+
+uses(GA4ReportsTestCase::class);
+
+function configureGA4ReportsFilamentSettings(): void
+{
+    $settings = new GA4ReportsSettings;
+    $settings->enabled = true;
+    $settings->property_id = '123456789';
+    $settings->credentials_path = '/tmp/ga4-reports.json';
+    $settings->sync_days = 30;
+    $settings->sync_cron = '0 2 * * *';
+    $settings->route_slug = 'ga4-reports';
+
+    app()->instance(GA4ReportsSettings::class, $settings);
+}
+
+it('exposes GA4 dashboard settings keys with translated labels', function (): void {
+    $entries = (new GA4ReportsDashboardSettingsContributor)->settingsKeys();
+
+    expect(collect($entries)->pluck('key')->all())->toBe([
+        'ga4_reports_overview',
+        'ga4_reports_traffic_trend',
+        'ga4_reports_top_pages',
+        'ga4_reports_sync_status',
+    ]);
+
+    foreach ($entries as $entry) {
+        expect($entry['label'])->toBeString()->not->toBe('')
+            ->and(str_contains($entry['label'], 'capell-ga4-reports::'))->toBeFalse()
+            ->and($entry['group'])->toBeString()->not->toBe('');
+    }
+});
+
+it('registers GA4 dashboard widgets and settings contributor', function (): void {
+    $contributors = collect(app()->tagged(DashboardSettingsContributor::TAG))
+        ->map(fn (DashboardSettingsContributor $contributor): string => $contributor::class);
+
+    expect($contributors)->toContain(GA4ReportsDashboardSettingsContributor::class)
+        ->and(CapellAdmin::getDashboardFilamentWidgets(DashboardEnum::Main))
+        ->toContain(GA4ReportsTrafficTrendFilamentWidget::class)
+        ->toContain(GA4ReportsTopPagesFilamentWidget::class)
+        ->toContain(GA4ReportsSetupStatusFilamentWidget::class);
+
+    expect(CapellAdmin::getDashboardFilamentWidgets(DashboardEnum::MarketingStudio))
+        ->toContain(GA4ReportsTrafficTrendFilamentWidget::class)
+        ->toContain(GA4ReportsTopPagesFilamentWidget::class)
+        ->toContain(GA4ReportsSetupStatusFilamentWidget::class);
+
+    expect(collect(CapellAdmin::getOverviewStats(false))->pluck('key')->all())
+        ->toContain('ga4_reports_overview')
+        ->toContain('ga4_reports_overview.sessions')
+        ->toContain('ga4_reports_overview.engagement_rate');
+});
+
+it('uses the configurable cron expression for scheduled syncs', function (): void {
+    $providerSource = (string) file_get_contents(__DIR__ . '/../../../src/Providers/AdminServiceProvider.php');
+
+    expect($providerSource)
+        ->toContain('->cron($this->syncCronExpression())')
+        ->not->toContain('->daily()');
+});
+
+it('resolves registered overview stats against the dashboard default date range', function (): void {
+    configureGA4ReportsFilamentSettings();
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-05-06 12:00:00'));
+
+    GA4ReportsDailyMetric::query()->create([
+        'property_id' => '123456789',
+        'metric_date' => '2026-05-05',
+        'total_users' => 8,
+        'sessions' => 12,
+        'screen_page_views' => 30,
+        'engaged_sessions' => 9,
+        'average_session_duration' => 40,
+        'event_count' => 60,
+        'conversions' => 2,
+    ]);
+
+    GA4ReportsDailyMetric::query()->create([
+        'property_id' => '123456789',
+        'metric_date' => '2026-04-21',
+        'total_users' => 800,
+        'sessions' => 1200,
+        'screen_page_views' => 3000,
+        'engaged_sessions' => 900,
+        'average_session_duration' => 40,
+        'event_count' => 6000,
+        'conversions' => 200,
+    ]);
+
+    $sessions = collect(CapellAdmin::getOverviewStats(false))
+        ->firstWhere('key', 'ga4_reports_overview.sessions');
+
+    expect($sessions?->value)->toBe('12');
+});
+
+it('registers GA4 extension pages and settings schema metadata', function (): void {
+    $settingsRegistry = resolve(SettingsSchemaRegistry::class);
+    $settingsSurfaces = resolve(ExtensionManagementSurfaceRegistry::class)->surfacesForPackage('capell-app/ga4-reports');
+
+    expect(resolve(ExtensionPageRegistry::class)->pagesForPackage('capell-app/ga4-reports'))
+        ->toContain(GA4ReportsPage::class)
+        ->and($settingsRegistry->getSettingsClass('ga4_reports'))->toBe(GA4ReportsSettings::class)
+        ->and($settingsRegistry->getSchemas('ga4_reports'))->toContain(GA4ReportsSettingsSchema::class)
+        ->and($settingsRegistry->getMetadata('ga4_reports')?->packageName)->toBe('capell-app/ga4-reports')
+        ->and($settingsSurfaces[0]->settingsGroup ?? null)->toBe('ga4_reports');
+});
+
+it('uses translated page labels and configured slug', function (): void {
+    configureGA4ReportsFilamentSettings();
+
+    expect(GA4ReportsPage::getSlug())->toBe('ga4-reports')
+        ->and(GA4ReportsPage::getNavigationLabel())->toBe('GA4 Reports')
+        ->and(GA4ReportsPage::getNavigationGroup())->toBe((string) __('capell-admin::navigation.group_monitoring'))
+        ->and(GA4ReportsPage::getNavigationSort())->toBe(2)
+        ->and((new GA4ReportsPage)->getTitle())->toBe('GA4 Reports');
+});
+
+it('renders GA4 dashboard widgets with empty and seeded data', function (string $widgetClass): void {
+    configureGA4ReportsFilamentSettings();
+
+    GA4ReportsDailyMetric::query()->create([
+        'property_id' => '123456789',
+        'metric_date' => now()->subDay()->toDateString(),
+        'total_users' => 8,
+        'sessions' => 12,
+        'screen_page_views' => 24,
+        'engaged_sessions' => 9,
+        'engagement_rate' => 0.75,
+        'average_session_duration' => 44,
+        'event_count' => 50,
+        'conversions' => 2,
+    ]);
+    GA4ReportsPageMetric::query()->create([
+        'property_id' => '123456789',
+        'metric_date' => now()->subDay()->toDateString(),
+        'page_path' => '/about',
+        'page_title' => 'About',
+        'total_users' => 8,
+        'sessions' => 12,
+        'screen_page_views' => 24,
+        'event_count' => 50,
+        'conversions' => 2,
+    ]);
+
+    Livewire::test($widgetClass)->assertOk();
+})->with([
+    GA4ReportsOverviewStatsFilamentWidget::class,
+    GA4ReportsTrafficTrendFilamentWidget::class,
+    GA4ReportsTopPagesFilamentWidget::class,
+    GA4ReportsTopPagesTableFilamentWidget::class,
+    GA4ReportsSetupStatusFilamentWidget::class,
+]);
+
+it('surfaces stored event count and average session duration in overview stats', function (): void {
+    configureGA4ReportsFilamentSettings();
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-05-06 12:00:00'));
+
+    GA4ReportsDailyMetric::query()->create([
+        'property_id' => '123456789',
+        'metric_date' => '2026-05-05',
+        'total_users' => 8,
+        'sessions' => 12,
+        'screen_page_views' => 24,
+        'engaged_sessions' => 9,
+        'engagement_rate' => 0.75,
+        'average_session_duration' => 44,
+        'event_count' => 50,
+        'conversions' => 2,
+    ]);
+
+    Livewire::test(GA4ReportsOverviewStatsFilamentWidget::class)
+        ->assertOk()
+        ->assertSee('Events')
+        ->assertSee('50')
+        ->assertSee('Avg. session duration')
+        ->assertSee('44.0s');
+
+    CarbonImmutable::setTestNow();
+});
+
+it('reports service account credential readiness without exposing the path', function (): void {
+    $credentialsPath = tempnam(sys_get_temp_dir(), 'ga4-reports-settings-');
+    expect($credentialsPath)->toBeString();
+
+    file_put_contents($credentialsPath, json_encode([
+        'client_email' => 'ga4-reports@example.test',
+        'private_key' => 'fake-service-account-private-key',
+    ], JSON_THROW_ON_ERROR));
+
+    configureGA4ReportsFilamentSettings();
+
+    /** @var GA4ReportsSettings $settings */
+    $settings = app(GA4ReportsSettings::class);
+    $settings->credentials_path = $credentialsPath;
+
+    try {
+        Livewire::test(GA4ReportsSetupStatusFilamentWidget::class)
+            ->assertOk()
+            ->assertSee('Credentials file')
+            ->assertSee('Readable service-account JSON')
+            ->assertDontSee($credentialsPath);
+    } finally {
+        unlink($credentialsPath);
+    }
+});

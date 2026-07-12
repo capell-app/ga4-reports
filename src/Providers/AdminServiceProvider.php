@@ -1,0 +1,191 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Capell\GA4Reports\Providers;
+
+use Capell\Admin\Contracts\DashboardSettingsContributor;
+use Capell\Admin\Data\Extensions\ExtensionManagementSurfaceData;
+use Capell\Admin\Data\MarketingStudioActionData;
+use Capell\Admin\Enums\DashboardEnum;
+use Capell\Admin\Enums\MarketingStudioSectionEnum;
+use Capell\Admin\Facades\CapellAdmin;
+use Capell\Core\Facades\CapellCore;
+use Capell\GA4Reports\Actions\BuildGA4ReportsOverviewAction;
+use Capell\GA4Reports\Actions\BuildGA4ReportsWindowAction;
+use Capell\GA4Reports\Console\Commands\PruneGA4ReportsSyncRunsCommand;
+use Capell\GA4Reports\Console\Commands\SyncGA4ReportsCommand;
+use Capell\GA4Reports\Data\GA4ReportsOverviewData;
+use Capell\GA4Reports\Filament\Pages\GA4ReportsPage;
+use Capell\GA4Reports\Filament\Settings\Contributors\GA4ReportsDashboardSettingsContributor;
+use Capell\GA4Reports\Filament\Widgets\GA4ReportsSetupStatusFilamentWidget;
+use Capell\GA4Reports\Filament\Widgets\GA4ReportsTopPagesFilamentWidget;
+use Capell\GA4Reports\Filament\Widgets\GA4ReportsTrafficTrendFilamentWidget;
+use Capell\GA4Reports\Settings\GA4ReportsSettings;
+use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\ServiceProvider;
+use Throwable;
+
+final class AdminServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        if (! $this->isPackageInstalled()) {
+            return;
+        }
+
+        $this
+            ->registerDashboardSettingsContributor()
+            ->registerCommands()
+            ->registerPages()
+            ->registerOverviewStats()
+            ->registerDashboardFilamentWidgets()
+            ->registerMarketingStudioActions()
+            ->registerSchedule();
+    }
+
+    private function isPackageInstalled(): bool
+    {
+        return CapellCore::isPackageInstalled(GA4ReportsServiceProvider::$packageName);
+    }
+
+    private function registerDashboardSettingsContributor(): self
+    {
+        $this->app->tag([GA4ReportsDashboardSettingsContributor::class], DashboardSettingsContributor::TAG);
+
+        return $this;
+    }
+
+    private function registerCommands(): self
+    {
+        if (! $this->app->runningInConsole()) {
+            return $this;
+        }
+
+        $this->commands([SyncGA4ReportsCommand::class, PruneGA4ReportsSyncRunsCommand::class]);
+
+        return $this;
+    }
+
+    private function registerPages(): self
+    {
+        CapellAdmin::registerExtensionPage(GA4ReportsServiceProvider::$packageName, GA4ReportsPage::class);
+        CapellAdmin::registerExtensionManagementSurface(ExtensionManagementSurfaceData::settings(
+            packageName: GA4ReportsServiceProvider::$packageName,
+            label: 'capell-ga4-reports::settings.title',
+            settingsGroup: 'ga4_reports',
+            icon: 'heroicon-o-chart-bar-square',
+        ));
+
+        return $this;
+    }
+
+    private function registerDashboardFilamentWidgets(): self
+    {
+        CapellAdmin::registerDashboardFilamentWidget(GA4ReportsTrafficTrendFilamentWidget::class, DashboardEnum::Main, DashboardEnum::MarketingStudio);
+        CapellAdmin::registerDashboardFilamentWidget(GA4ReportsTopPagesFilamentWidget::class, DashboardEnum::Main, DashboardEnum::MarketingStudio);
+        CapellAdmin::registerDashboardFilamentWidget(GA4ReportsSetupStatusFilamentWidget::class, DashboardEnum::Main, DashboardEnum::MarketingStudio);
+
+        return $this;
+    }
+
+    private function registerMarketingStudioActions(): self
+    {
+        CapellAdmin::registerMarketingStudioAction(new MarketingStudioActionData(
+            key: 'ga4-reports.performance',
+            label: fn (): string => GA4ReportsPage::getNavigationLabel(),
+            url: fn (): string => GA4ReportsPage::getUrl(),
+            section: MarketingStudioSectionEnum::Performance,
+            icon: 'heroicon-o-chart-bar-square',
+            sort: 10,
+        ));
+
+        return $this;
+    }
+
+    private function registerOverviewStats(): self
+    {
+        CapellAdmin::registerOverviewStat(
+            key: 'ga4_reports_overview',
+            label: fn (): string => __('capell-ga4-reports::widgets.screen_page_views'),
+            value: fn (): int => $this->ga4Overview()->screenPageViews,
+            group: fn (): string => __('capell-ga4-reports::settings.fieldset'),
+            sort: 120,
+            settingsLabel: fn (): string => __('capell-ga4-reports::widgets.overview'),
+        );
+
+        CapellAdmin::registerOverviewStat(
+            key: 'ga4_reports_overview.sessions',
+            label: fn (): string => __('capell-ga4-reports::widgets.sessions'),
+            value: fn (): int => $this->ga4Overview()->sessions,
+            group: fn (): string => __('capell-ga4-reports::settings.fieldset'),
+            sort: 121,
+            settingsKey: 'ga4_reports_overview',
+            settingsLabel: fn (): string => __('capell-ga4-reports::widgets.overview'),
+        );
+
+        CapellAdmin::registerOverviewStat(
+            key: 'ga4_reports_overview.engagement_rate',
+            label: fn (): string => __('capell-ga4-reports::widgets.engagement_rate'),
+            value: fn (): string => number_format($this->ga4Overview()->engagementRate * 100, 1) . '%',
+            group: fn (): string => __('capell-ga4-reports::settings.fieldset'),
+            sort: 122,
+            settingsKey: 'ga4_reports_overview',
+            settingsLabel: fn (): string => __('capell-ga4-reports::widgets.overview'),
+        );
+
+        return $this;
+    }
+
+    private function ga4Overview(): GA4ReportsOverviewData
+    {
+        $now = CarbonImmutable::now();
+        $window = BuildGA4ReportsWindowAction::run(
+            startsAt: $now->startOfWeek(),
+            endsAt: $now->endOfWeek(),
+        );
+
+        return BuildGA4ReportsOverviewAction::run($window);
+    }
+
+    private function registerSchedule(): self
+    {
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $overlapMinutes = config('capell-ga4-reports.sync_overlap_minutes', 120);
+
+            $schedule
+                ->command('capell:ga4-reports-sync')
+                ->cron($this->syncCronExpression())
+                ->withoutOverlapping(is_numeric($overlapMinutes) ? max(1, (int) $overlapMinutes) : 120)
+                ->onOneServer();
+            $schedule
+                ->command('capell:ga4-reports-prune')
+                ->daily()
+                ->withoutOverlapping()
+                ->onOneServer();
+        });
+
+        return $this;
+    }
+
+    private function syncCronExpression(): string
+    {
+        try {
+            /** @var GA4ReportsSettings $settings */
+            $settings = resolve(GA4ReportsSettings::class);
+            $syncCron = trim($settings->sync_cron);
+
+            if ($syncCron !== '') {
+                return $syncCron;
+            }
+        } catch (Throwable) {
+            // Fall through to config for early boot or un-migrated hosts.
+        }
+
+        $configured = config('capell-ga4-reports.sync_cron', '0 2 * * *');
+        $syncCron = is_string($configured) ? trim($configured) : '';
+
+        return $syncCron !== '' ? $syncCron : '0 2 * * *';
+    }
+}
