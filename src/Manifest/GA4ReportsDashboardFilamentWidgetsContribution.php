@@ -11,6 +11,6 @@ final class GA4ReportsDashboardFilamentWidgetsContribution implements ExtensionC
 {
     public static function compatibleCapellApiVersion(): string
     {
-        return '^0.0';
+        return '^4.0';
     }
 }
