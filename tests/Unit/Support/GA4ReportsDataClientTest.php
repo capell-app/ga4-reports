@@ -43,7 +43,7 @@ function createGA4ReportsCredentialsFile(string $tokenUri = 'https://oauth2.goog
     return $credentialsPath;
 }
 
-it('pins service-account token exchanges to Google instead of credential supplied endpoints', function (): void {
+it('rejects credential supplied token endpoints before sending a request', function (): void {
     $credentialsPath = createGA4ReportsCredentialsFile('https://127.0.0.1/token?secret=credential-secret');
 
     Http::fake([
@@ -51,20 +51,21 @@ it('pins service-account token exchanges to Google instead of credential supplie
         'https://analyticsdata.googleapis.com/*' => Http::response(['rows' => []], 200),
     ]);
 
-    (new GA4ReportsDataClient([
+    $client = new GA4ReportsDataClient([
         'enabled' => true,
         'property_id' => '123',
         'credentials_path' => $credentialsPath,
-    ]))->dailyMetrics(new GA4ReportsWindowData(
+    ]);
+
+    expect(fn (): array => $client->dailyMetrics(new GA4ReportsWindowData(
         CarbonImmutable::now()->subDay(),
         CarbonImmutable::now(),
         '123',
-    ));
+    )))->toThrow(GA4ReportsApiException::class, 'unsupported service account token endpoint');
 
     unlink($credentialsPath);
 
-    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://oauth2.googleapis.com/token');
-    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '127.0.0.1'));
+    Http::assertNothingSent();
 });
 
 /**
