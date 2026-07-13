@@ -13,11 +13,14 @@ final class PruneGA4ReportsSyncRunsAction
 
     public function handle(?int $retentionDays = null): int
     {
-        $retentionDays ??= (int) config('capell-ga4-reports.sync_run_retention_days', 90);
+        $configuredRetentionDays = config('capell-ga4-reports.sync_run_retention_days', 90);
+        $retentionDays ??= is_numeric($configuredRetentionDays) ? (int) $configuredRetentionDays : 90;
 
-        return GA4ReportsSyncRun::query()
+        $deleted = GA4ReportsSyncRun::query()
             ->whereNotNull('finished_at')
             ->where('finished_at', '<', now()->subDays(max(1, $retentionDays)))
             ->delete();
+
+        return is_int($deleted) ? $deleted : 0;
     }
 }

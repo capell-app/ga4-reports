@@ -16,7 +16,9 @@ final class PruneGA4ReportsSyncRunsCommand extends Command
     public function handle(): int
     {
         $count = PruneGA4ReportsSyncRunsAction::run();
-        $this->components->info((string) __('capell-ga4-reports::sync.retention_pruned', ['count' => $count]));
+        $this->components->info((string) __('capell-ga4-reports::sync.retention_pruned', [
+            'count' => is_int($count) ? $count : 0,
+        ]));
 
         return self::SUCCESS;
     }

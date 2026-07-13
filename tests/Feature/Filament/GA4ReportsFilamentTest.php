@@ -80,8 +80,10 @@ it('uses the configurable cron expression for scheduled syncs', function (): voi
     $providerSource = (string) file_get_contents(__DIR__ . '/../../../src/Providers/AdminServiceProvider.php');
 
     expect($providerSource)
+        ->toContain("->command('capell:ga4-reports-sync')")
         ->toContain('->cron($this->syncCronExpression())')
-        ->not->toContain('->daily()');
+        ->toContain("->command('capell:ga4-reports-prune')")
+        ->toContain('->daily()');
 });
 
 it('resolves registered overview stats against the dashboard default date range', function (): void {
