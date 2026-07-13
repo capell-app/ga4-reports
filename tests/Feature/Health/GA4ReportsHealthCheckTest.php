@@ -43,7 +43,7 @@ function createGA4ReportsHealthCredentialsFile(string $prefix = 'ga4-reports-cre
 }
 
 it('reports a compatible capell api version', function (): void {
-    expect(Ga4ReportsHealthCheck::compatibleCapellApiVersion())->toBe('^4.0');
+    expect(Ga4ReportsHealthCheck::compatibleCapellApiVersion())->toBe('^1.0');
 });
 
 it('runs real diagnostics returning check results', function (): void {
