@@ -6,9 +6,11 @@
 
 GA4 Reports is an **Available**, **Schema-owning** Capell package in the **Capell Marketing & Growth** product group. It ships as `capell-app/ga4-reports` and extends these surfaces: admin, console.
 
-GA4 Reports brings Google Analytics 4 into the Capell admin as cached daily snapshots, so owners see traffic trends, top pages, sessions, and conversions beside the content they manage. A scheduled sync authenticates with a Google service account, stores a configurable window locally, and powers dashboard widgets and overview stats that never call GA4 at render time. Setup status, sync history, and a swappable data-client contract keep the integration transparent and testable. Built for marketing and growth teams who want analytics signal in the CMS without standing up a separate reporting tool.
+GA4 Reports synchronizes Google Analytics 4 metrics into local daily, page, and sync-run records for cached admin reporting.
 
-After install, admins get package-owned management or reporting surfaces inside Capell.
+Administrators configure the property and credentials, then review overview metrics, traffic trends, top pages, setup state, and sync freshness from the admin page and widgets.
+
+Evidence: [`capell.json`](capell.json), [`src/Models/GA4ReportsDailyMetric.php`](src/Models/GA4ReportsDailyMetric.php), [`src/Models/GA4ReportsPageMetric.php`](src/Models/GA4ReportsPageMetric.php), [`src/Actions/SyncGA4ReportsMetricsAction.php`](src/Actions/SyncGA4ReportsMetricsAction.php), [`docs/overview.admin.md`](docs/overview.admin.md), [`docs/screenshots.json`](docs/screenshots.json), [`src/Filament/Pages/GA4ReportsPage.php`](src/Filament/Pages/GA4ReportsPage.php), [`tests/Feature/Filament/GA4ReportsFilamentTest.php`](tests/Feature/Filament/GA4ReportsFilamentTest.php).
 
 Status details:
 
@@ -21,9 +23,11 @@ Status details:
 
 ## Why It Matters
 
-**For developers:** The package gives developers package-owned service providers, Actions, Data objects, models, Filament classes, and Blade views instead of pushing this behaviour into core or application code.
+**For developers:** A replaceable data-client contract and focused sync and report Actions keep external API calls off the admin render path.
 
-**For teams:** Pull Google Analytics 4 traffic, top-page, and conversion snapshots into your Capell admin on a daily schedule - no per-pageview API calls, no leaving the CMS.
+**For teams:** Content and marketing teams can read recent traffic and page performance beside their CMS work and use sync history to judge whether the snapshot is current.
+
+Evidence: [`src/Contracts/GA4ReportsDataClientInterface.php`](src/Contracts/GA4ReportsDataClientInterface.php), [`src/Actions/SyncGA4ReportsMetricsAction.php`](src/Actions/SyncGA4ReportsMetricsAction.php), [`src/Actions/BuildGA4ReportsOverviewAction.php`](src/Actions/BuildGA4ReportsOverviewAction.php), [`tests/Feature/Actions/GA4ReportsActionsTest.php`](tests/Feature/Actions/GA4ReportsActionsTest.php), [`docs/admin-guide.md`](docs/admin-guide.md), [`src/Actions/BuildTopGA4ReportsPagesAction.php`](src/Actions/BuildTopGA4ReportsPagesAction.php), [`src/Models/GA4ReportsSyncRun.php`](src/Models/GA4ReportsSyncRun.php), [`docs/screenshots.json`](docs/screenshots.json).
 
 ## Screens And Workflow
 
@@ -48,9 +52,11 @@ Screenshot contract: `docs/screenshots.json`.
 - Settings classes: `GA4ReportsSettings`, `GA4ReportsSettingsMigrationProvider`.
 - Models: `GA4ReportsDailyMetric`, `GA4ReportsPageMetric`, `GA4ReportsSyncRun`.
 - Filament classes: `GA4ReportsPage`, `GA4ReportsDashboardSettingsContributor`, `GA4ReportsSettingsSchema`, `BuildsGA4ReportsDashboardWindow`, `GA4ReportsOverviewStatsFilamentWidget`, `GA4ReportsSetupStatusFilamentWidget`, `GA4ReportsTopPagesFilamentWidget`, `GA4ReportsTopPagesTableFilamentWidget`, `GA4ReportsTrafficTrendFilamentWidget`.
+- Extension contracts: `GA4ReportsDataClientInterface`.
 - Actions: `BuildGA4ReportsDigestAction`, `BuildGA4ReportsOverviewAction`, `BuildGA4ReportsTrendAction`, `BuildGA4ReportsWindowAction`, `BuildTopGA4ReportsPagesAction`, `CheckGA4ReportsCredentialsPathAction`, `ExportGA4ReportsDigestCsvAction`, `PersistGA4ReportsDailyMetricAction`, `PersistGA4ReportsPageMetricAction`, `PruneGA4ReportsSyncRunsAction`, `RedactGA4ReportsSyncErrorMessageAction`, `ResolveGA4ReportsConfigAction`, `and 1 more`.
 - Data objects: `GA4ReportsConfigData`, `GA4ReportsCredentialsStatusData`, `GA4ReportsDailyMetricData`, `GA4ReportsDigestData`, `GA4ReportsOverviewData`, `GA4ReportsPageMetricData`, `GA4ReportsSyncResultData`, `GA4ReportsTopPageData`, `GA4ReportsTrendPointData`, `GA4ReportsWindowData`.
 - Command signatures: `capell:ga4-reports-prune`, `capell:ga4-reports-sync`.
+- Scheduled commands: `capell:ga4-reports-prune (daily)`, `capell:ga4-reports-sync`.
 - Console command classes: `PruneGA4ReportsSyncRunsCommand`, `SyncGA4ReportsCommand`.
 - Manifest contributions: `admin-page: Capell\GA4Reports\Manifest\GA4ReportsAdminPageContribution`, `console-command: Capell\GA4Reports\Manifest\GA4ReportsConsoleCommandsContribution`, `dashboard-widget: Capell\GA4Reports\Manifest\GA4ReportsDashboardFilamentWidgetsContribution`, `health-check: Capell\GA4Reports\Manifest\GA4ReportsHealthContribution`, `model: Capell\GA4Reports\Manifest\GA4ReportsModelsContribution`, `overview-stat: Capell\GA4Reports\Manifest\GA4ReportsOverviewStatsContribution`, `scheduled-job: Capell\GA4Reports\Manifest\GA4ReportsRetentionScheduleContribution`, `scheduled-job: Capell\GA4Reports\Manifest\GA4ReportsScheduledSyncContribution`, `setting: Capell\GA4Reports\Manifest\GA4ReportsSettingsContribution`.
 - Health checks: `Capell\GA4Reports\Health\Ga4ReportsHealthCheck`.
@@ -63,25 +69,29 @@ Screenshot contract: `docs/screenshots.json`.
 - Models: `GA4ReportsDailyMetric`, `GA4ReportsPageMetric`, `GA4ReportsSyncRun`.
 - Migration files: `2026_05_10_190852_01_create_ga4_reports_daily_metrics_table.php`, `2026_05_10_190852_02_create_ga4_reports_page_metrics_table.php`, `2026_05_10_190852_03_create_ga4_reports_sync_runs_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
-- Deletion/retention behaviour: Docs gap unless the package has an explicit pruning command, retention setting, or tested cascade path.
+- Deletion/retention behaviour: retention is scheduled through `capell:ga4-reports-prune` (daily).
 
 ## Install Impact
 
-- Admin navigation: adds package-owned Filament classes when registered.
+- Required packages: `capell-app/admin`, `capell-app/core`.
+- Admin navigation: declares `admin-page: GA4ReportsAdminPageContribution`; each Filament page or resource controls its own navigation visibility.
+- Admin/editor extensions: `dashboard-widget: GA4ReportsDashboardFilamentWidgetsContribution`, `overview-stat: GA4ReportsOverviewStatsContribution`.
 - Permissions: `View:GA4ReportsPage`.
-- Public routes: none detected in package route files.
+- Public routes: none declared.
 - Database changes: package migrations are declared.
+- Config: `config/capell-ga4-reports.php`.
 - Settings: `Capell\GA4Reports\Settings\GA4ReportsSettings`.
-- Queues or schedules: none detected in standard package paths.
+- Queues or schedules: scheduled commands `capell:ga4-reports-prune (daily)`, `capell:ga4-reports-sync`.
 - Cache tags: `ga4-reports`.
 - Commands: `capell:ga4-reports-prune`, `capell:ga4-reports-sync`.
 
 ## Common Pitfalls
 
+- Keep required Capell packages on compatible v4 releases: `capell-app/admin`, `capell-app/core`.
 - Run migrations before opening package resources or public routes.
-- Configure package settings before testing production-like workflows.
-- Run package commands from the host app; in this repository use `vendor/bin/pest` for package tests.
-- Keep `composer.json`, `composer.local.json`, `capell.json`, docs, screenshots, and tests aligned when the package surface changes.
+- Review package configuration before production-like verification: `config/capell-ga4-reports.php`, `Capell\GA4Reports\Settings\GA4ReportsSettings`.
+- Register the host scheduler so these declared commands run at their documented frequencies: `capell:ga4-reports-prune (daily)`, `capell:ga4-reports-sync`.
+- Custom write integrations must preserve invalidation for `ga4-reports` cache tags.
 
 ## Troubleshooting
 
@@ -89,18 +99,21 @@ Screenshot contract: `docs/screenshots.json`.
 | --- | --- | --- | --- |
 | Package surface is missing after install | Provider or manifest is not loaded | Confirm `capell.json`, package `composer.json`, and provider registration | Reinstall the package, refresh Composer autoload, and clear host caches |
 | Admin screen or command fails on missing table | Package migrations have not run | Check the tables listed in `Data Model` | Run host migrations and rerun the focused package test |
-| Background work does not run | Queue worker or scheduled command is not active | Check package jobs, commands, and host scheduler configuration | Start the queue or scheduler, then run the focused command or package test |
+| Background work does not run | Queue worker or declared schedule is not active | Check the jobs and scheduled commands listed in `Technical Shape` | Start the queue worker or host scheduler, then run the focused command or package test |
 
 ## Quick Start
 
 1. Install the package: `composer require capell-app/ga4-reports`.
 2. Run the required setup: `php artisan migrate`.
-3. Open the related Capell admin surface and verify GA4 Reports appears.
+3. Open the GA4 Reports dashboard page and confirm the admin workflow loads.
 
 ## Next Steps
 
 - [Package docs](docs/README.md)
 - [Overview](docs/overview.md)
+- [Admin guide](docs/admin-guide.md)
+- Configuration files: [`config/capell-ga4-reports.php`](config/capell-ga4-reports.php).
+- [Troubleshooting](#troubleshooting)
 - [Screenshot contract](docs/screenshots.json)
 - [Marketplace assets](docs/assets/marketplace/)
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
