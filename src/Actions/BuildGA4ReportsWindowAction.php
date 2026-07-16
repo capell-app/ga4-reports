@@ -7,14 +7,16 @@ namespace Capell\GA4Reports\Actions;
 use Capell\GA4Reports\Data\GA4ReportsWindowData;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static GA4ReportsWindowData|null run(?CarbonImmutable $startsAt = null, ?CarbonImmutable $endsAt = null)
  */
 final class BuildGA4ReportsWindowAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(?CarbonImmutable $startsAt = null, ?CarbonImmutable $endsAt = null): ?GA4ReportsWindowData
     {

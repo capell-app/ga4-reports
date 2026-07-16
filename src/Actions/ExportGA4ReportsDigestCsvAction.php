@@ -8,7 +8,8 @@ use Capell\GA4Reports\Data\GA4ReportsDigestData;
 use Capell\GA4Reports\Data\GA4ReportsTopPageData;
 use Capell\GA4Reports\Data\GA4ReportsTrendPointData;
 use Capell\GA4Reports\Data\GA4ReportsWindowData;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 use RuntimeException;
 
 /**
@@ -16,7 +17,8 @@ use RuntimeException;
  */
 final class ExportGA4ReportsDigestCsvAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(?GA4ReportsWindowData $window = null, int $topPageLimit = 10): string
     {

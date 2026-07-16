@@ -9,14 +9,16 @@ use Capell\GA4Reports\Data\GA4ReportsWindowData;
 use Capell\GA4Reports\Models\GA4ReportsPageMetric;
 use Capell\GA4Reports\Support\GA4ReportsDashboardCache;
 use Illuminate\Support\Facades\DB;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static list<GA4ReportsTopPageData> run(?GA4ReportsWindowData $window = null, int $limit = 10)
  */
 final class BuildTopGA4ReportsPagesAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     /**
      * @return list<GA4ReportsTopPageData>

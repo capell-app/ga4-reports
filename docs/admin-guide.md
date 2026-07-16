@@ -41,7 +41,7 @@ This guide is for owners and operators who want to read their Google Analytics n
 
 1. Go to **Settings > GA4 Reports**.
 2. Set the **Sync window** to control how many days of data the reports cover.
-3. Set the **Sync schedule** to control how often the figures refresh from Google Analytics. The default refreshes once a day in the early morning.
+3. Set the **Sync schedule** to the cron expression that controls how often the figures refresh from Google Analytics. The default refreshes once a day in the early morning; ask your developer for help if you do not work with cron schedules.
 4. If you want the reports page to live at a different address, change the **Admin page slug**.
 5. Save the settings.
 
@@ -49,7 +49,7 @@ This guide is for owners and operators who want to read their Google Analytics n
 
 1. Open **Monitoring > GA4 Reports**.
 2. Click **Sync now**.
-3. Wait a moment. When it finishes you will see how many daily and page rows were synced, and the **Last sync** time updates.
+3. Wait for the success notification, then check that the **Last sync** time updates in the setup status panel.
 4. You do not enter any numbers by hand. They always come from Google Analytics on the schedule you set, and **Sync now** simply fetches the latest early.
 
 ## Troubleshooting

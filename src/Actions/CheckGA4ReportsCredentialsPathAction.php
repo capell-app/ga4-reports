@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Capell\GA4Reports\Actions;
 
 use Capell\GA4Reports\Data\GA4ReportsCredentialsStatusData;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
 
 /**
@@ -13,7 +14,8 @@ use Throwable;
  */
 final class CheckGA4ReportsCredentialsPathAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(string $credentialsPath): GA4ReportsCredentialsStatusData
     {

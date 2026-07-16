@@ -6,14 +6,16 @@ namespace Capell\GA4Reports\Actions;
 
 use Capell\GA4Reports\Data\GA4ReportsPageMetricData;
 use Capell\GA4Reports\Models\GA4ReportsPageMetric;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static GA4ReportsPageMetric run(GA4ReportsPageMetricData $metric)
  */
 final class PersistGA4ReportsPageMetricAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(GA4ReportsPageMetricData $metric): GA4ReportsPageMetric
     {

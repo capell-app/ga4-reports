@@ -6,7 +6,8 @@ namespace Capell\GA4Reports\Actions;
 
 use Capell\GA4Reports\Data\GA4ReportsConfigData;
 use Capell\GA4Reports\Settings\GA4ReportsSettings;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
 
 /**
@@ -14,7 +15,8 @@ use Throwable;
  */
 final class ResolveGA4ReportsConfigAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(): GA4ReportsConfigData
     {

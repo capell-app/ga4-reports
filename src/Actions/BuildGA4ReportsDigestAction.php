@@ -6,14 +6,16 @@ namespace Capell\GA4Reports\Actions;
 
 use Capell\GA4Reports\Data\GA4ReportsDigestData;
 use Capell\GA4Reports\Data\GA4ReportsWindowData;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static GA4ReportsDigestData|null run(?GA4ReportsWindowData $window = null, int $topPageLimit = 10)
  */
 final class BuildGA4ReportsDigestAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(?GA4ReportsWindowData $window = null, int $topPageLimit = 10): ?GA4ReportsDigestData
     {

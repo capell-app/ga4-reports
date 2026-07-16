@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Capell\GA4Reports\Actions;
 
 use Capell\GA4Reports\Models\GA4ReportsSyncRun;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 final class PruneGA4ReportsSyncRunsAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(?int $retentionDays = null): int
     {

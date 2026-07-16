@@ -1,6 +1,6 @@
 ## What it does for you
 
-GA4 Reports brings your Google Analytics numbers into the admin, so you can see where visitors come from and how your site performs without leaving Capell. You connect your analytics, then read the overview.
+GA4 Reports brings key Google Analytics numbers into the admin, so you can review traffic and engagement without leaving Capell. You connect your analytics, then read the overview.
 
 ## Your screens
 
@@ -10,8 +10,8 @@ GA4 Reports brings your Google Analytics numbers into the admin, so you can see 
 ## What you can do
 
 - Connect your Google Analytics.
-- See where your visitors come from.
-- Read key metrics in the admin.
+- Read traffic and engagement metrics in the admin.
+- Check whether the latest sync completed.
 
 ## Where to find it
 
@@ -20,5 +20,5 @@ Go to **GA4 Reports** in the admin to connect analytics and read the overview.
 ## Good to know
 
 - Connect your **Google Analytics** before any numbers appear.
-- See where your visitors come from, right in the admin.
+- Review traffic trends and popular pages in the admin.
 - The **sync status** tells you if the connection has a problem.

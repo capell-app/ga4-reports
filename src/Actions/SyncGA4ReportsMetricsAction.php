@@ -12,7 +12,8 @@ use Capell\GA4Reports\Support\GA4ReportsDashboardCache;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
 
 /**
@@ -20,7 +21,8 @@ use Throwable;
  */
 final class SyncGA4ReportsMetricsAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(): GA4ReportsSyncResultData
     {

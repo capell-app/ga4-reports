@@ -6,14 +6,16 @@ namespace Capell\GA4Reports\Actions;
 
 use Capell\GA4Reports\Data\GA4ReportsDailyMetricData;
 use Capell\GA4Reports\Models\GA4ReportsDailyMetric;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static GA4ReportsDailyMetric run(GA4ReportsDailyMetricData $metric)
  */
 final class PersistGA4ReportsDailyMetricAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(GA4ReportsDailyMetricData $metric): GA4ReportsDailyMetric
     {

@@ -9,14 +9,16 @@ use Capell\GA4Reports\Data\GA4ReportsWindowData;
 use Capell\GA4Reports\Models\GA4ReportsDailyMetric;
 use Capell\GA4Reports\Support\GA4ReportsDashboardCache;
 use Illuminate\Database\Eloquent\Builder;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static GA4ReportsOverviewData run(?GA4ReportsWindowData $window = null)
  */
 final class BuildGA4ReportsOverviewAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(?GA4ReportsWindowData $window = null): GA4ReportsOverviewData
     {
