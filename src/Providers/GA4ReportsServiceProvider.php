@@ -45,6 +45,8 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
 
     public function registeringPackage(): void
     {
+        parent::registeringPackage();
+
         $this->app->register(AdminServiceProvider::class);
     }
 
