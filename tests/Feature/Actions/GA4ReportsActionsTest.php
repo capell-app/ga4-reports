@@ -23,6 +23,7 @@ use Capell\GA4Reports\Tests\GA4ReportsTestCase;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Queue;
 
 uses(GA4ReportsTestCase::class);
 
@@ -358,4 +359,12 @@ it('redacts credential values from persisted GA4 sync failures', function (): vo
         ->and($syncRun?->error_message)->not->toContain('private-key-secret')
         ->and($syncRun?->error_message)->not->toContain('oauth2.example.test')
         ->and($syncRun?->error_message)->not->toContain($credentialsPath);
+});
+it('queues GA4 synchronization as unique background work', function (): void {
+    Queue::fake();
+
+    SyncGA4ReportsMetricsAction::dispatch();
+
+    Queue::assertCount(1);
+    expect((new SyncGA4ReportsMetricsAction)->getJobUniqueId())->toBe('ga4-reports-metrics-sync');
 });

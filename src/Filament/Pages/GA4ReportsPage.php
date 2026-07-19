@@ -99,12 +99,11 @@ final class GA4ReportsPage extends Page
 
     private function syncNow(): null
     {
-        $result = SyncGA4ReportsMetricsAction::run();
+        SyncGA4ReportsMetricsAction::dispatch();
 
-        $notification = Notification::make()
-            ->title($result->message);
-
-        ($result->synced ? $notification->success() : $notification->danger())
+        Notification::make()
+            ->title(__('capell-ga4-reports::sync.queued'))
+            ->success()
             ->send();
 
         return null;

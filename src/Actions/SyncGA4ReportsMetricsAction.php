@@ -10,19 +10,31 @@ use Capell\GA4Reports\Data\GA4ReportsWindowData;
 use Capell\GA4Reports\Models\GA4ReportsSyncRun;
 use Capell\GA4Reports\Support\GA4ReportsDashboardCache;
 use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsJob;
 use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
 
 /**
  * @method static GA4ReportsSyncResultData run()
  */
-final class SyncGA4ReportsMetricsAction
+final class SyncGA4ReportsMetricsAction implements ShouldBeUnique
 {
     use AsFake;
+    use AsJob;
     use AsObject;
+
+    public int $jobTries = 3;
+
+    public int $jobTimeout = 180;
+
+    public function getJobUniqueId(): string
+    {
+        return 'ga4-reports-metrics-sync';
+    }
 
     public function handle(): GA4ReportsSyncResultData
     {
