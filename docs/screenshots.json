@@ -84,6 +84,28 @@
             "url": "/screenshot-fixtures/ga4-reports/ga4-reports-top-pages-detail",
             "waitFor": ".ga4-reports",
             "colorSchemes": ["light"]
+        },
+        {
+            "id": "ga4-reports-admin-sidebar-menu-open",
+            "title": "GA4 Reports dashboard page with admin sidebar menu open.",
+            "package": "ga4-reports",
+            "surface": "admin",
+            "targetType": "admin-page",
+            "target": "/admin/ga4-reports",
+            "required": false,
+            "notes": "Capture the extension page with overview stats, traffic trend, top pages, and setup status widgets. Capture this same admin surface with the fully collapsible sidebar opened.",
+            "useCase": "An administrator reviews GA4 overview stats, traffic trends, top pages, and setup status.",
+            "screenshotPath": "packages/ga4-reports/docs/screenshots/ga4-reports-admin-sidebar-menu-open.png",
+            "scenario": "admin-index",
+            "url": "/screenshot-fixtures/ga4-reports/ga4-reports-dashboard-page",
+            "waitFor": ".ga4-reports",
+            "colorSchemes": ["light"],
+            "beforeWait": [
+                {
+                    "type": "click",
+                    "selector": ".fi-topbar-open-collapse-sidebar-btn"
+                }
+            ]
         }
     ]
 }
