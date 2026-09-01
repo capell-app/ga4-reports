@@ -43,6 +43,7 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
             ]);
     }
 
+    #[Override]
     public function registeringPackage(): void
     {
         parent::registeringPackage();
@@ -95,7 +96,9 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
     private function registerInstalledPackageSurfacesWhenReady(): void
     {
         if ($this->app->isBooted()) {
-            $this->registerInstalledPackageSurfaces();
+            $this->app->booted(function (): void {
+                $this->registerInstalledPackageSurfaces();
+            });
 
             return;
         }
