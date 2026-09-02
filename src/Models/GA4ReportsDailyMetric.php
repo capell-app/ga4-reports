@@ -22,7 +22,7 @@ final class GA4ReportsDailyMetric extends Model
     /** @use HasFactory<Factory<static>> */
     use HasFactory;
 
-    protected $guarded = [];
+    protected $guarded = ['id'];
 
     #[Override]
     public function getTable(): string

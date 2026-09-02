@@ -24,7 +24,7 @@ final class GA4ReportsPageMetric extends Model
     /** @use HasFactory<Factory<static>> */
     use HasFactory;
 
-    protected $guarded = [];
+    protected $guarded = ['id'];
 
     #[Override]
     public function getTable(): string
