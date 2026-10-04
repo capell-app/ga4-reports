@@ -10,11 +10,15 @@ use Capell\GA4Reports\Actions\CheckGA4ReportsCredentialsPathAction;
 use Closure;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
+use Override;
 
 final class GA4ReportsSettingsSchema implements HasSchema
 {
+    /** @return list<Component> */
+    #[Override]
     public static function make(Schema $configurator): array
     {
         return [
@@ -36,6 +40,7 @@ final class GA4ReportsSettingsSchema implements HasSchema
                         ->rules([self::credentialsPathRule()]),
                     TextInput::make('sync_days')
                         ->label(__('capell-ga4-reports::settings.sync_days'))
+                        ->helperText(__('capell-ga4-reports::settings.sync_days_helper'))
                         ->integer()
                         ->minValue(1)
                         ->suffix(__('capell-admin::form.days')),
@@ -45,6 +50,7 @@ final class GA4ReportsSettingsSchema implements HasSchema
                         ->required(),
                     TextInput::make('route_slug')
                         ->label(__('capell-ga4-reports::settings.route_slug'))
+                        ->helperText(__('capell-ga4-reports::settings.route_slug_helper'))
                         ->required(),
                 ]),
         ];

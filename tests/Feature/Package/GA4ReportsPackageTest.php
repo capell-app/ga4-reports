@@ -148,7 +148,18 @@ it('exposes default settings and setting migrations', function (): void {
         ->and($settings->sync_days)->toBe(30)
         ->and($settings->sync_cron)->toBe('0 2 * * *')
         ->and($settings->route_slug)->toBe('ga4-reports')
-        ->and($provider->getSettingMigrations())->toBe(['2026_05_10_190853_01_create_ga4_reports_settings']);
+        ->and($provider->getSettingMigrations())->toBe(['2026_05_10_190853_01_create_ga4_reports_settings', '2026_10_02_000001_add_ga4_reports_sync_cron']);
+});
+
+it('persists the complete settings group after its shipped migrations', function (): void {
+    $settings = resolve(GA4ReportsSettings::class);
+    $settings->property_id = '123456789';
+    $settings->save();
+
+    $settings->refresh();
+
+    expect($settings->property_id)->toBe('123456789')
+        ->and($settings->sync_cron)->toBe('0 2 * * *');
 });
 
 it('binds the null GA4 client until settings are configured', function (): void {

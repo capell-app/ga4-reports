@@ -71,9 +71,12 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
         /** @var GA4ReportsSettingsMigrationProvider $provider */
         $provider = $this->app->make(GA4ReportsSettingsMigrationProvider::class);
 
-        $this->publishes([
-            $provider->path() . '/2026_05_10_190853_01_create_ga4_reports_settings.php' => database_path('settings/2026_05_10_190853_01_create_ga4_reports_settings.php'),
-        ], 'capell-ga4-reports-settings');
+        $paths = [];
+        foreach ($provider->getSettingMigrations() as $migration) {
+            $paths[$provider->path() . '/' . $migration . '.php'] = database_path('settings/' . $migration . '.php');
+        }
+
+        $this->publishes($paths, 'capell-ga4-reports-settings');
     }
 
     #[Override]

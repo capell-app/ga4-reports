@@ -10,8 +10,6 @@ GA4 Reports synchronizes Google Analytics 4 metrics into local daily, page, and 
 
 Administrators configure the property and credentials, then review overview metrics, traffic trends, top pages, setup state, and sync freshness from the admin page and widgets.
 
-Evidence: [`capell.json`](capell.json), [`src/Models/GA4ReportsDailyMetric.php`](src/Models/GA4ReportsDailyMetric.php), [`src/Models/GA4ReportsPageMetric.php`](src/Models/GA4ReportsPageMetric.php), [`src/Actions/SyncGA4ReportsMetricsAction.php`](src/Actions/SyncGA4ReportsMetricsAction.php), [`docs/overview.admin.md`](docs/overview.admin.md), [`docs/screenshots.json`](docs/screenshots.json), [`src/Filament/Pages/GA4ReportsPage.php`](src/Filament/Pages/GA4ReportsPage.php), [`tests/Feature/Filament/GA4ReportsFilamentTest.php`](tests/Feature/Filament/GA4ReportsFilamentTest.php).
-
 Status details:
 
 - Status: Available
@@ -27,8 +25,6 @@ Status details:
 
 **For teams:** Content and marketing teams can read recent traffic and page performance beside their CMS work and use sync history to judge whether the snapshot is current.
 
-Evidence: [`src/Contracts/GA4ReportsDataClientInterface.php`](src/Contracts/GA4ReportsDataClientInterface.php), [`src/Actions/SyncGA4ReportsMetricsAction.php`](src/Actions/SyncGA4ReportsMetricsAction.php), [`src/Actions/BuildGA4ReportsOverviewAction.php`](src/Actions/BuildGA4ReportsOverviewAction.php), [`tests/Feature/Actions/GA4ReportsActionsTest.php`](tests/Feature/Actions/GA4ReportsActionsTest.php), [`docs/admin-guide.md`](docs/admin-guide.md), [`src/Actions/BuildTopGA4ReportsPagesAction.php`](src/Actions/BuildTopGA4ReportsPagesAction.php), [`src/Models/GA4ReportsSyncRun.php`](src/Models/GA4ReportsSyncRun.php), [`docs/screenshots.json`](docs/screenshots.json).
-
 ## Screens And Workflow
 
 Screenshot contract: `docs/screenshots.json`.
@@ -40,7 +36,6 @@ Screenshot contract: `docs/screenshots.json`.
 - GA4 Reports dashboard page (admin, required evidence).
 - GA4 Reports setup status widget (admin, required evidence).
 - GA4 Reports settings (admin, required evidence).
-- GA4 Reports sync history (admin, supplementary evidence).
 - GA4 Reports top pages detail (admin, supplementary evidence).
 - GA4 Reports dashboard page with admin sidebar menu open (admin, supplementary evidence).
 
@@ -64,6 +59,7 @@ Screenshot contract: `docs/screenshots.json`.
 ### Settings migrations
 
 - `packages/ga4-reports/database/settings/2026_05_10_190853_01_create_ga4_reports_settings.php`
+- `packages/ga4-reports/database/settings/2026_10_02_000001_add_ga4_reports_sync_cron.php`
 
 ### Settings classes
 
@@ -204,12 +200,13 @@ Screenshot contract: `docs/screenshots.json`.
 ## Quick Start
 
 1. Install the package: `composer require capell-app/ga4-reports`.
-2. Open the package admin surface at `/screenshot-fixtures/ga4-reports/ga4-reports-dashboard-page` and confirm GA4 Reports is available.
+2. Open the package admin surface at `/admin/ga4-reports` and confirm GA4 Reports is available.
 
 ## Next Steps
 
 - [Package docs](docs/README.md)
 - [Overview](docs/overview.md)
+- [Worked extension examples](docs/extension-contracts.md)
 - [Admin guide](docs/admin-guide.md)
 - Configuration files: [`config/capell-ga4-reports.php`](config/capell-ga4-reports.php).
 - [Troubleshooting](#troubleshooting)
@@ -218,6 +215,5 @@ Screenshot contract: `docs/screenshots.json`.
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
-- Focused tests: `vendor/bin/pest packages/ga4-reports/tests --configuration=phpunit.xml`.
 
 <!-- prettier-ignore-end -->

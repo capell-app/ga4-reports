@@ -15,8 +15,10 @@ return [
     'property_id' => 'GA4 property ID',
     'property_id_helper' => 'Use the numeric GA4 property ID without the properties/ prefix.',
     'route_slug' => 'Admin page slug',
+    'route_slug_helper' => 'Set the URL slug used by the GA4 Reports admin page.',
     'sync_cron' => 'Sync schedule',
     'sync_cron_helper' => 'Cron expression for the scheduled GA4 sync. Default is 0 2 * * * for 02:00 daily.',
     'sync_days' => 'Sync window',
+    'sync_days_helper' => 'Set the number of days in the default sync window, including yesterday and counting backwards.',
     'title' => 'GA4 Reports settings',
 ];

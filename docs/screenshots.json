@@ -13,12 +13,12 @@
             "targetType": "admin-page",
             "target": "/admin/ga4-reports",
             "required": true,
-            "notes": "Capture the extension page with overview stats, traffic trend, top pages, and setup status widgets.",
+            "notes": "Capture the real installed Filament surface after the manifest fixture commands prepare its data and widget settings.",
             "useCase": "An administrator reviews GA4 overview stats, traffic trends, top pages, and setup status.",
             "screenshotPath": "packages/ga4-reports/docs/screenshots/ga4-reports-dashboard-page.png",
             "scenario": "admin-index",
-            "url": "/screenshot-fixtures/ga4-reports/ga4-reports-dashboard-page",
-            "waitFor": ".ga4-reports",
+            "url": "/admin/ga4-reports",
+            "waitFor": ".fi-wi-table",
             "colorSchemes": ["light"]
         },
         {
@@ -29,13 +29,20 @@
             "targetType": "dashboard-widget",
             "target": "/admin/ga4-reports",
             "required": true,
-            "notes": "Capture the not-configured and configured states if the screenshot runner can seed both.",
+            "notes": "Capture the real installed Filament surface after the manifest fixture commands prepare its data and widget settings.",
             "useCase": "A site owner distinguishes not-configured and configured GA4 states before enabling sync.",
             "screenshotPath": "packages/ga4-reports/docs/screenshots/ga4-reports-setup-status.png",
             "scenario": "admin-index",
-            "url": "/screenshot-fixtures/ga4-reports/ga4-reports-setup-status",
-            "waitFor": ".ga4-reports",
-            "colorSchemes": ["light"]
+            "url": "/admin/ga4-reports",
+            "waitFor": ".fi-wi-table:has-text(\"GA4 Reports sync status\")",
+            "colorSchemes": ["light"],
+            "beforeWait": [
+                {
+                    "type": "scrollIntoView",
+                    "selector": "[wire\\:snapshot*=\"g-a4-reports-setup-status-filament-widget\"]",
+                    "block": "start"
+                }
+            ]
         },
         {
             "id": "ga4-reports-settings",
@@ -43,30 +50,14 @@
             "package": "ga4-reports",
             "surface": "admin",
             "targetType": "settings",
-            "target": "/admin/settings",
+            "target": "/admin/extensions?manage=capell-app%2Fga4-reports&surface=ga4_reports",
             "required": true,
-            "notes": "Capture the settings section for property ID, credentials path, route slug, sync window, and enabled state.",
+            "notes": "Capture the real installed Filament surface after the manifest fixture commands prepare its data and widget settings.",
             "useCase": "A site owner configures property ID, credentials path, route slug, sync window, and enabled state.",
             "screenshotPath": "packages/ga4-reports/docs/screenshots/ga4-reports-settings.png",
-            "scenario": "admin-index",
-            "url": "/screenshot-fixtures/ga4-reports/ga4-reports-settings",
-            "waitFor": ".ga4-reports",
-            "colorSchemes": ["light"]
-        },
-        {
-            "id": "ga4-reports-sync-history",
-            "title": "GA4 Reports sync history.",
-            "package": "ga4-reports",
-            "surface": "admin",
-            "targetType": "admin-page",
-            "target": "/admin/ga4-reports",
-            "required": false,
-            "notes": "Capture once fixture data can show the latest successful sync, stale data warning, and failed sync context without real Google credentials.",
-            "useCase": "A site owner checks whether the analytics snapshot is fresh enough to trust.",
-            "screenshotPath": "packages/ga4-reports/docs/screenshots/ga4-reports-sync-history.png",
-            "scenario": "admin-index",
-            "url": "/screenshot-fixtures/ga4-reports/ga4-reports-sync-history",
-            "waitFor": ".ga4-reports",
+            "scenario": "admin-form",
+            "url": "/admin/extensions?manage=capell-app%2Fga4-reports&surface=ga4_reports",
+            "waitFor": "[role=\"dialog\"].fi-modal-open input[id$=\".property_id\"]",
             "colorSchemes": ["light"]
         },
         {
@@ -74,16 +65,23 @@
             "title": "GA4 Reports top pages detail.",
             "package": "ga4-reports",
             "surface": "admin",
-            "targetType": "admin-page",
-            "target": "/admin/ga4-reports",
+            "targetType": "dashboard-widget",
+            "target": "GA4ReportsTopPagesTableFilamentWidget",
             "required": false,
-            "notes": "Capture a seeded report state with top pages, sessions, conversions, and change indicators over the configured window.",
+            "notes": "Capture the real paginated top-pages detail table in the GA4 page footer.",
             "useCase": "A content editor uses GA4 page performance data to decide which Capell pages need attention.",
             "screenshotPath": "packages/ga4-reports/docs/screenshots/ga4-reports-top-pages-detail.png",
             "scenario": "admin-index",
-            "url": "/screenshot-fixtures/ga4-reports/ga4-reports-top-pages-detail",
-            "waitFor": ".ga4-reports",
-            "colorSchemes": ["light"]
+            "url": "/admin/ga4-reports",
+            "waitFor": ".fi-wi-table:has-text(\"Top GA4 pages\") >> nth=1",
+            "colorSchemes": ["light"],
+            "beforeWait": [
+                {
+                    "type": "scrollIntoView",
+                    "selector": "[wire\\:snapshot*=\"g-a4-reports-top-pages-table-filament-widget\"]",
+                    "block": "start"
+                }
+            ]
         },
         {
             "id": "ga4-reports-admin-sidebar-menu-open",
@@ -93,19 +91,27 @@
             "targetType": "admin-page",
             "target": "/admin/ga4-reports",
             "required": false,
-            "notes": "Capture the extension page with overview stats, traffic trend, top pages, and setup status widgets. Capture this same admin surface with the fully collapsible sidebar opened.",
+            "notes": "Capture the real installed Filament surface after the manifest fixture commands prepare its data and widget settings.",
             "useCase": "An administrator reviews GA4 overview stats, traffic trends, top pages, and setup status.",
             "screenshotPath": "packages/ga4-reports/docs/screenshots/ga4-reports-admin-sidebar-menu-open.png",
             "scenario": "admin-index",
-            "url": "/screenshot-fixtures/ga4-reports/ga4-reports-dashboard-page",
-            "waitFor": ".ga4-reports",
+            "url": "/admin/ga4-reports",
+            "waitFor": ".fi-wi-table",
             "colorSchemes": ["light"],
             "beforeWait": [
                 {
                     "type": "click",
                     "selector": ".fi-topbar-open-collapse-sidebar-btn"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-sidebar.fi-sidebar-open"
                 }
             ]
         }
+    ],
+    "fixtureCommands": [
+        "capell:screenshot-admin-fixture --package=ga4-reports",
+        "capell:screenshot-dashboard-widgets --widget=ga4_reports_overview --widget=ga4_reports_traffic_trend --widget=ga4_reports_top_pages --widget=ga4_reports_sync_status"
     ]
 }
