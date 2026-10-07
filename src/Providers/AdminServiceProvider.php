@@ -10,7 +10,7 @@ use Capell\Admin\Data\MarketingStudioActionData;
 use Capell\Admin\Enums\DashboardEnum;
 use Capell\Admin\Enums\MarketingStudioSectionEnum;
 use Capell\Admin\Facades\CapellAdmin;
-use Capell\Core\Facades\CapellCore;
+use Capell\Core\Support\Packages\RegistersInstalledRuntime;
 use Capell\GA4Reports\Actions\BuildGA4ReportsOverviewAction;
 use Capell\GA4Reports\Actions\BuildGA4ReportsWindowAction;
 use Capell\GA4Reports\Console\Commands\GA4ReportsDoctorCommand;
@@ -25,17 +25,24 @@ use Capell\GA4Reports\Filament\Widgets\GA4ReportsTrafficTrendFilamentWidget;
 use Capell\GA4Reports\Settings\GA4ReportsSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\ServiceProvider;
+use Override;
 use Throwable;
 
 final class AdminServiceProvider extends ServiceProvider
 {
-    public function boot(): void
-    {
-        if (! $this->isPackageInstalled()) {
-            return;
-        }
+    use RegistersInstalledRuntime;
 
+    #[Override]
+    public function register(): void
+    {
+        $this->registerInstalledRuntime(GA4ReportsServiceProvider::$packageName, 'admin');
+    }
+
+    protected function bootInstalledRuntime(): void
+    {
         $this
             ->registerDashboardSettingsContributor()
             ->registerCommands()
@@ -44,11 +51,6 @@ final class AdminServiceProvider extends ServiceProvider
             ->registerDashboardFilamentWidgets()
             ->registerMarketingStudioActions()
             ->registerSchedule();
-    }
-
-    private function isPackageInstalled(): bool
-    {
-        return CapellCore::isPackageInstalled(GA4ReportsServiceProvider::$packageName);
     }
 
     private function registerDashboardSettingsContributor(): self
@@ -64,7 +66,17 @@ final class AdminServiceProvider extends ServiceProvider
             return $this;
         }
 
-        $this->commands([SyncGA4ReportsCommand::class, PruneGA4ReportsSyncRunsCommand::class, GA4ReportsDoctorCommand::class]);
+        $commands = [SyncGA4ReportsCommand::class, PruneGA4ReportsSyncRunsCommand::class, GA4ReportsDoctorCommand::class];
+        $this->commands($commands);
+
+        if ($this->app instanceof Application
+            && $this->app->isBooted()
+            && $this->app->bound('installed-runtime.initially-installed')
+            && $this->app->make('installed-runtime.initially-installed') === false) {
+            foreach ($commands as $command) {
+                Artisan::registerCommand($this->app->make($command));
+            }
+        }
 
         return $this;
     }

@@ -29,6 +29,7 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
 
     private bool $packageSurfacesRegistered = false;
 
+    #[Override]
     public function configurePackage(Package $package): void
     {
         $package
@@ -51,6 +52,7 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
         $this->app->register(AdminServiceProvider::class);
     }
 
+    #[Override]
     public function packageRegistered(): void
     {
         $this
@@ -60,40 +62,28 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
         $this->registerInstalledPackageSurfacesWhenReady();
     }
 
-    public function packageBooted(): void
+    #[Override]
+    protected function bootInstalledRuntime(): void
     {
         $this->registerInstalledPackageSurfaces();
 
-        if (! $this->isPackageInstalled() || ! $this->app->runningInConsole()) {
-            return;
+        if ($this->app->runningInConsole()) {
+            /** @var GA4ReportsSettingsMigrationProvider $provider */
+            $provider = $this->app->make(GA4ReportsSettingsMigrationProvider::class);
+
+            $paths = [];
+            foreach ($provider->getSettingMigrations() as $migration) {
+                $paths[$provider->path() . '/' . $migration . '.php'] = database_path('settings/' . $migration . '.php');
+            }
+
+            $this->publishes($paths, 'capell-ga4-reports-settings');
         }
-
-        /** @var GA4ReportsSettingsMigrationProvider $provider */
-        $provider = $this->app->make(GA4ReportsSettingsMigrationProvider::class);
-
-        $paths = [];
-        foreach ($provider->getSettingMigrations() as $migration) {
-            $paths[$provider->path() . '/' . $migration . '.php'] = database_path('settings/' . $migration . '.php');
-        }
-
-        $this->publishes($paths, 'capell-ga4-reports-settings');
     }
 
     #[Override]
     protected function isPackageInstalled(): bool
     {
         return CapellCore::isPackageInstalled(self::$packageName);
-    }
-
-    private function registerModels(): self
-    {
-        CapellCore::registerModels([
-            GA4ReportsSyncRun::class,
-            GA4ReportsDailyMetric::class,
-            GA4ReportsPageMetric::class,
-        ]);
-
-        return $this;
     }
 
     private function registerInstalledPackageSurfacesWhenReady(): void
@@ -127,6 +117,17 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
             ->registerModels()
             ->registerSettings()
             ->registerProtectedTables();
+    }
+
+    private function registerModels(): self
+    {
+        CapellCore::registerModels([
+            GA4ReportsSyncRun::class,
+            GA4ReportsDailyMetric::class,
+            GA4ReportsPageMetric::class,
+        ]);
+
+        return $this;
     }
 
     private function registerSettings(): self

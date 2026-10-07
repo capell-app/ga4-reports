@@ -1,0 +1,105 @@
+{
+    "version": 3,
+    "package": "ga4-reports",
+    "scenarios": {
+        "default": {
+            "source": {
+                "ref": "origin/main",
+                "commit": "646068b2d21e233ea517c342d62bc0eca1762192",
+                "providers": {
+                    "Providers/AdminServiceProvider.php": "21a0d4aecf50cafbb4a17a87a62afbbc7a9968cb16631ac124c702d4c75cc371",
+                    "Providers/GA4ReportsServiceProvider.php": "1e1dd0c8051379e909398bf733a9af6af768dd561e2a68d9a33fee176406fc25"
+                }
+            },
+            "disabledContributions": [
+                "Capell\\GA4Reports\\Filament\\Widgets\\GA4ReportsOverviewStatsFilamentWidget",
+                "Capell\\GA4Reports\\Filament\\Widgets\\GA4ReportsTopPagesTableFilamentWidget"
+            ],
+            "surfaces": {
+                "routes": [],
+                "livewire": [],
+                "filament": [
+                    "page:Capell\\GA4Reports\\Filament\\Pages\\GA4ReportsPage"
+                ],
+                "listeners": [],
+                "gates": [],
+                "policies": [],
+                "commands": [
+                    "capell:ga4-reports-doctor",
+                    "capell:ga4-reports-prune",
+                    "capell:ga4-reports-sync",
+                    "ga4-reports:sync"
+                ],
+                "view-namespaces": ["capell-ga4-reports"],
+                "config-keys": [
+                    "capell-ga4-reports",
+                    "capell-ga4-reports.credentials_path",
+                    "capell-ga4-reports.dashboard_cache_ttl_seconds",
+                    "capell-ga4-reports.enabled",
+                    "capell-ga4-reports.health",
+                    "capell-ga4-reports.health.max_successful_sync_age_hours",
+                    "capell-ga4-reports.http_retry_delay_ms",
+                    "capell-ga4-reports.http_retry_max_delay_ms",
+                    "capell-ga4-reports.http_retry_times",
+                    "capell-ga4-reports.http_timeout",
+                    "capell-ga4-reports.property_id",
+                    "capell-ga4-reports.route_slug",
+                    "capell-ga4-reports.sync_cron",
+                    "capell-ga4-reports.sync_days",
+                    "capell-ga4-reports.sync_lock_seconds",
+                    "capell-ga4-reports.sync_overlap_minutes",
+                    "capell-ga4-reports.sync_run_retention_days",
+                    "capell-ga4-reports.tables",
+                    "capell-ga4-reports.tables.daily_metrics",
+                    "capell-ga4-reports.tables.page_metrics",
+                    "capell-ga4-reports.tables.sync_runs",
+                    "capell-ga4-reports.token_cache_store"
+                ],
+                "migrations": [
+                    "2026_05_10_190852_01_create_ga4_reports_daily_metrics_table",
+                    "2026_05_10_190852_02_create_ga4_reports_page_metrics_table",
+                    "2026_05_10_190852_03_create_ga4_reports_sync_runs_table"
+                ]
+            },
+            "uninstalledSurfaces": {
+                "routes": [],
+                "livewire": [],
+                "filament": [],
+                "listeners": [],
+                "gates": [],
+                "policies": [],
+                "commands": [],
+                "view-namespaces": ["capell-ga4-reports"],
+                "config-keys": [
+                    "capell-ga4-reports",
+                    "capell-ga4-reports.credentials_path",
+                    "capell-ga4-reports.dashboard_cache_ttl_seconds",
+                    "capell-ga4-reports.enabled",
+                    "capell-ga4-reports.health",
+                    "capell-ga4-reports.health.max_successful_sync_age_hours",
+                    "capell-ga4-reports.http_retry_delay_ms",
+                    "capell-ga4-reports.http_retry_max_delay_ms",
+                    "capell-ga4-reports.http_retry_times",
+                    "capell-ga4-reports.http_timeout",
+                    "capell-ga4-reports.property_id",
+                    "capell-ga4-reports.route_slug",
+                    "capell-ga4-reports.sync_cron",
+                    "capell-ga4-reports.sync_days",
+                    "capell-ga4-reports.sync_lock_seconds",
+                    "capell-ga4-reports.sync_overlap_minutes",
+                    "capell-ga4-reports.sync_run_retention_days",
+                    "capell-ga4-reports.tables",
+                    "capell-ga4-reports.tables.daily_metrics",
+                    "capell-ga4-reports.tables.page_metrics",
+                    "capell-ga4-reports.tables.sync_runs",
+                    "capell-ga4-reports.token_cache_store"
+                ],
+                "migrations": [
+                    "2026_05_10_190852_01_create_ga4_reports_daily_metrics_table",
+                    "2026_05_10_190852_02_create_ga4_reports_page_metrics_table",
+                    "2026_05_10_190852_03_create_ga4_reports_sync_runs_table"
+                ]
+            }
+        }
+    }
+}

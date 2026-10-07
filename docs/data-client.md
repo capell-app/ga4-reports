@@ -78,9 +78,3 @@ $this->app->singleton(GA4ReportsDataClientInterface::class, DemoGA4ReportsDataCl
 ```
 
 Return empty arrays when the backend has no data. Throw `GA4ReportsApiException` only for failures operators need to see.
-
-## Verification
-
-```bash
-vendor/bin/pest packages/ga4-reports/tests --configuration=phpunit.xml
-```
