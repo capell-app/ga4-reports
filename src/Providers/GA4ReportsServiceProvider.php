@@ -27,8 +27,6 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
 
     public static string $packageName = 'capell-app/ga4-reports';
 
-    private bool $packageSurfacesRegistered = false;
-
     #[Override]
     public function configurePackage(Package $package): void
     {
@@ -58,14 +56,15 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
         $this
             ->registerSettingsMigrations()
             ->bindGA4ReportsClient();
-
-        $this->registerInstalledPackageSurfacesWhenReady();
     }
 
     #[Override]
     protected function bootInstalledRuntime(): void
     {
-        $this->registerInstalledPackageSurfaces();
+        $this
+            ->registerModels()
+            ->registerSettings()
+            ->registerProtectedTables();
 
         if ($this->app->runningInConsole()) {
             /** @var GA4ReportsSettingsMigrationProvider $provider */
@@ -84,39 +83,6 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
     protected function isPackageInstalled(): bool
     {
         return CapellCore::isPackageInstalled(self::$packageName);
-    }
-
-    private function registerInstalledPackageSurfacesWhenReady(): void
-    {
-        if ($this->app->isBooted()) {
-            $this->app->booted(function (): void {
-                $this->registerInstalledPackageSurfaces();
-            });
-
-            return;
-        }
-
-        $this->app->booting(function (): void {
-            $this->registerInstalledPackageSurfaces();
-        });
-
-        $this->app->booted(function (): void {
-            $this->registerInstalledPackageSurfaces();
-        });
-    }
-
-    private function registerInstalledPackageSurfaces(): void
-    {
-        if ($this->packageSurfacesRegistered || ! $this->isPackageInstalled()) {
-            return;
-        }
-
-        $this->packageSurfacesRegistered = true;
-
-        $this
-            ->registerModels()
-            ->registerSettings()
-            ->registerProtectedTables();
     }
 
     private function registerModels(): self

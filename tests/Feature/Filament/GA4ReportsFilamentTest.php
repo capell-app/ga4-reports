@@ -20,10 +20,15 @@ use Capell\GA4Reports\Models\GA4ReportsDailyMetric;
 use Capell\GA4Reports\Models\GA4ReportsPageMetric;
 use Capell\GA4Reports\Settings\GA4ReportsSettings;
 use Capell\GA4Reports\Tests\GA4ReportsTestCase;
+use Capell\Tests\Support\Concerns\CreatesAdminUser;
+use Capell\Tests\Support\InstalledRuntimeParity;
+use Capell\Tests\Support\InstalledRuntimeState;
+use Capell\Tests\Support\InstalledRuntimeTestCase;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Schedule;
 use Livewire\Livewire;
 
-uses(GA4ReportsTestCase::class);
+uses(GA4ReportsTestCase::class, CreatesAdminUser::class);
 
 function configureGA4ReportsFilamentSettings(): void
 {
@@ -76,16 +81,20 @@ it('registers GA4 dashboard widgets and settings contributor', function (): void
         ->toContain('ga4_reports_overview.engagement_rate');
 });
 
-it('uses the configurable cron expression for scheduled syncs', function (): void {
-    $providerSource = (string) file_get_contents(__DIR__ . '/../../../src/Providers/AdminServiceProvider.php');
+it('schedules syncs at the configured cadence and prunes daily', function (): void {
+    InstalledRuntimeState::run(function (): void {
+        $app = InstalledRuntimeTestCase::boot(InstalledRuntimeParity::manifest('ga4-reports'), true);
+        configureGA4ReportsFilamentSettings();
+        $settings = $app->make(GA4ReportsSettings::class);
+        $settings->sync_cron = '*/17 * * * *';
 
-    expect($providerSource)
-        ->toContain("->command('capell:ga4-reports-sync')")
-        ->toContain('->cron($this->syncCronExpression())')
-        ->toContain("->command('capell:ga4-reports-prune')")
-        ->toContain('->daily()');
+        $schedule = $app->make(Schedule::class);
+        $sync = collect($schedule->events())->first(fn ($event): bool => str_contains((string) $event->command, 'capell:ga4-reports-sync'));
+        $prune = collect($schedule->events())->first(fn ($event): bool => str_contains((string) $event->command, 'capell:ga4-reports-prune'));
+        expect($sync?->expression)->toBe('*/17 * * * *')
+            ->and($prune?->expression)->toBe('0 0 * * *');
+    });
 });
-
 it('resolves registered overview stats against the dashboard default date range', function (): void {
     configureGA4ReportsFilamentSettings();
     CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-05-06 12:00:00'));
@@ -143,6 +152,8 @@ it('uses translated page labels and configured slug', function (): void {
 });
 
 it('renders GA4 dashboard widgets with empty and seeded data', function (string $widgetClass): void {
+    $this->actingAsAdmin();
+
     configureGA4ReportsFilamentSettings();
 
     GA4ReportsDailyMetric::query()->create([
@@ -179,6 +190,8 @@ it('renders GA4 dashboard widgets with empty and seeded data', function (string 
 ]);
 
 it('surfaces stored event count and average session duration in overview stats', function (): void {
+    $this->actingAsAdmin();
+
     configureGA4ReportsFilamentSettings();
     CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-05-06 12:00:00'));
 
@@ -206,6 +219,8 @@ it('surfaces stored event count and average session duration in overview stats',
 });
 
 it('reports service account credential readiness without exposing the path', function (): void {
+    $this->actingAsAdmin();
+
     $credentialsPath = tempnam(sys_get_temp_dir(), 'ga4-reports-settings-');
     expect($credentialsPath)->toBeString();
 
@@ -217,7 +232,7 @@ it('reports service account credential readiness without exposing the path', fun
     configureGA4ReportsFilamentSettings();
 
     /** @var GA4ReportsSettings $settings */
-    $settings = app(GA4ReportsSettings::class);
+    $settings = resolve(GA4ReportsSettings::class);
     $settings->credentials_path = $credentialsPath;
 
     try {

@@ -217,7 +217,7 @@
         "privateDocsRequested": true
     },
     "marketplace": {
-        "summary": "Pull Google Analytics 4 traffic, top-page, and conversion snapshots into your Capell admin on a daily schedule — no per-pageview API calls, no leaving the CMS.",
+        "summary": "Pull Google Analytics 4 traffic, top-page, and conversion snapshots into your Capell admin on a daily schedule, without per-pageview API calls or leaving the CMS.",
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",
