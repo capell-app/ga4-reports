@@ -63,7 +63,7 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
         $missingTables = $this->missingTables();
 
         return new DoctorCheckResultData(
-            label: 'GA4 Reports storage tables',
+            label: 'GA4 Reports: database tables present',
             passed: $missingTables === [],
             message: $missingTables === []
                 ? 'The sync runs, daily metrics, and page metrics tables are present.'
@@ -71,6 +71,7 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
             remediation: $missingTables === []
                 ? null
                 : 'Run the Capell migrations to create the GA4 Reports storage tables.',
+            id: 'legacy.ga4.reports.storage.tables',
         );
     }
 
@@ -84,7 +85,7 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
         $passed = $missingModels === [] && $missingColumns === [];
 
         return new DoctorCheckResultData(
-            label: 'GA4 Reports models and schema',
+            label: 'GA4 Reports: record types and database schema ready',
             passed: $passed,
             message: $passed
                 ? 'The GA4 Reports models are registered and their required storage columns are present.'
@@ -92,6 +93,7 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
             remediation: $passed
                 ? null
                 : 'Confirm the GA4 Reports service provider is loaded and the package migrations have run.',
+            id: 'legacy.ga4.reports.models.and.schema',
         );
     }
 
@@ -105,18 +107,20 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
 
         if (! $config instanceof GA4ReportsConfigData) {
             return new DoctorCheckResultData(
-                label: 'GA4 Reports configuration',
+                label: 'GA4 Reports: settings valid',
                 passed: false,
                 message: 'GA4 Reports settings could not be resolved.',
                 remediation: 'Confirm the GA4 Reports settings group is installed and migrated.',
+                id: 'legacy.ga4.reports.configuration',
             );
         }
 
         if (! $config->enabled) {
             return new DoctorCheckResultData(
-                label: 'GA4 Reports configuration',
+                label: 'GA4 Reports: settings valid',
                 passed: true,
                 message: 'GA4 Reports is disabled; no GA4 sync will run.',
+                id: 'legacy.ga4.reports.configuration',
             );
         }
 
@@ -124,10 +128,11 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
 
         if ($missingSettings !== []) {
             return new DoctorCheckResultData(
-                label: 'GA4 Reports configuration',
+                label: 'GA4 Reports: settings valid',
                 passed: false,
                 message: 'GA4 Reports is enabled but missing required settings: ' . implode(', ', $missingSettings) . '.',
                 remediation: 'Set the GA4 property ID and service-account credentials path in the GA4 Reports settings.',
+                id: 'legacy.ga4.reports.configuration',
             );
         }
 
@@ -135,26 +140,29 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
 
         if (! $credentialsStatus->readable) {
             return new DoctorCheckResultData(
-                label: 'GA4 Reports configuration',
+                label: 'GA4 Reports: settings valid',
                 passed: false,
                 message: 'GA4 Reports is enabled but the configured service-account credentials file is not readable.',
                 remediation: 'Confirm the service-account JSON exists at the configured path and is readable by the application.',
+                id: 'legacy.ga4.reports.configuration',
             );
         }
 
         if (! $credentialsStatus->valid) {
             return new DoctorCheckResultData(
-                label: 'GA4 Reports configuration',
+                label: 'GA4 Reports: settings valid',
                 passed: false,
                 message: 'GA4 Reports is enabled but the configured service-account credentials file is not valid service-account JSON.',
                 remediation: 'Replace the configured file with a Google service-account JSON containing client_email and private_key values.',
+                id: 'legacy.ga4.reports.configuration',
             );
         }
 
         return new DoctorCheckResultData(
-            label: 'GA4 Reports configuration',
+            label: 'GA4 Reports: settings valid',
             passed: true,
             message: 'GA4 Reports is enabled with a property ID and valid service-account credential fields.',
+            id: 'legacy.ga4.reports.configuration',
         );
     }
 
@@ -168,18 +176,20 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
 
         if (! $config instanceof GA4ReportsConfigData) {
             return new DoctorCheckResultData(
-                label: 'GA4 Reports last successful sync',
+                label: 'GA4 Reports: report data up to date',
                 passed: false,
                 message: 'GA4 Reports settings could not be resolved, so sync recency cannot be checked.',
                 remediation: 'Confirm the GA4 Reports settings group is installed and migrated.',
+                id: 'legacy.ga4.reports.last.successful.sync',
             );
         }
 
         if (! $config->enabled) {
             return new DoctorCheckResultData(
-                label: 'GA4 Reports last successful sync',
+                label: 'GA4 Reports: report data up to date',
                 passed: true,
                 message: 'GA4 Reports is disabled; sync recency is not required.',
+                id: 'legacy.ga4.reports.last.successful.sync',
             );
         }
 
@@ -187,10 +197,11 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
 
         if (! Schema::hasTable($syncRunsTable)) {
             return new DoctorCheckResultData(
-                label: 'GA4 Reports last successful sync',
+                label: 'GA4 Reports: report data up to date',
                 passed: false,
                 message: 'The sync runs table is missing, so sync recency cannot be checked.',
                 remediation: 'Run the Capell migrations to create the GA4 Reports sync runs table.',
+                id: 'legacy.ga4.reports.last.successful.sync',
             );
         }
 
@@ -198,10 +209,11 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
 
         if (! $latestFinishedAt instanceof CarbonImmutable) {
             return new DoctorCheckResultData(
-                label: 'GA4 Reports last successful sync',
+                label: 'GA4 Reports: report data up to date',
                 passed: false,
                 message: 'No successful GA4 Reports sync run has completed yet.',
                 remediation: 'Run the GA4 Reports sync command after configuring the integration.',
+                id: 'legacy.ga4.reports.last.successful.sync',
             );
         }
 
@@ -210,7 +222,7 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
         $fresh = $latestFinishedAt->greaterThanOrEqualTo($staleBefore);
 
         return new DoctorCheckResultData(
-            label: 'GA4 Reports last successful sync',
+            label: 'GA4 Reports: report data up to date',
             passed: $fresh,
             message: $fresh
                 ? 'The latest successful GA4 Reports sync completed within the expected freshness window.'
@@ -218,6 +230,7 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
             remediation: $fresh
                 ? null
                 : 'Inspect the GA4 Reports scheduler/queue and run the sync command to refresh snapshots.',
+            id: 'legacy.ga4.reports.last.successful.sync',
         );
     }
 
@@ -231,18 +244,20 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
 
         if (! $config instanceof GA4ReportsConfigData) {
             return new DoctorCheckResultData(
-                label: 'GA4 Reports data client',
+                label: 'GA4 Reports: report data service available',
                 passed: false,
                 message: 'GA4 Reports settings could not be resolved, so the data client cannot be checked.',
                 remediation: 'Confirm the GA4 Reports settings group is installed and migrated.',
+                id: 'legacy.ga4.reports.data.client',
             );
         }
 
         if (! $config->enabled) {
             return new DoctorCheckResultData(
-                label: 'GA4 Reports data client',
+                label: 'GA4 Reports: report data service available',
                 passed: true,
                 message: 'GA4 Reports is disabled; the GA4 Data API probe was skipped.',
+                id: 'legacy.ga4.reports.data.client',
             );
         }
 
@@ -251,10 +266,11 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
             || ! CheckGA4ReportsCredentialsPathAction::run($config->credentialsPath)->valid
         ) {
             return new DoctorCheckResultData(
-                label: 'GA4 Reports data client',
+                label: 'GA4 Reports: report data service available',
                 passed: false,
                 message: 'GA4 Reports is enabled but local credentials are not ready for a data-client probe.',
                 remediation: 'Set the GA4 property ID and a readable service-account JSON path in the GA4 Reports settings.',
+                id: 'legacy.ga4.reports.data.client',
             );
         }
 
@@ -263,19 +279,21 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
             $client = app()->make(GA4ReportsDataClientInterface::class);
         } catch (Throwable) {
             return new DoctorCheckResultData(
-                label: 'GA4 Reports data client',
+                label: 'GA4 Reports: report data service available',
                 passed: false,
                 message: 'The GA4 Reports data client could not be resolved from the container.',
                 remediation: 'Confirm GA4ReportsServiceProvider is loaded and binds GA4ReportsDataClientInterface.',
+                id: 'legacy.ga4.reports.data.client',
             );
         }
 
         if (! $client->isConfigured()) {
             return new DoctorCheckResultData(
-                label: 'GA4 Reports data client',
+                label: 'GA4 Reports: report data service available',
                 passed: false,
                 message: 'The GA4 Reports data client resolved but reports that it is not configured.',
                 remediation: 'Confirm the service-account settings are loaded before the data client singleton is resolved.',
+                id: 'legacy.ga4.reports.data.client',
             );
         }
 
@@ -283,17 +301,19 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
             $client->dailyMetrics($this->apiProbeWindow($config));
         } catch (Throwable) {
             return new DoctorCheckResultData(
-                label: 'GA4 Reports data client',
+                label: 'GA4 Reports: report data service available',
                 passed: false,
                 message: $this->apiProbeFailureMessage(),
                 remediation: 'Confirm the service account can access the GA4 property and that Google Analytics Data API requests are not blocked or quota-limited.',
+                id: 'legacy.ga4.reports.data.client',
             );
         }
 
         return new DoctorCheckResultData(
-            label: 'GA4 Reports data client',
+            label: 'GA4 Reports: report data service available',
             passed: true,
             message: 'The GA4 Reports data client is configured and accepted a read probe.',
+            id: 'legacy.ga4.reports.data.client',
         );
     }
 
@@ -417,6 +437,7 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
                 label: (string) __('capell-ga4-reports::doctor.api_label'),
                 passed: true,
                 message: (string) __('capell-ga4-reports::doctor.api_disabled'),
+                id: 'legacy.ga4.reports.api.reachability',
                 evidence: ['state' => 'not_applicable'],
             );
         }
@@ -426,6 +447,7 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
             passed: false,
             message: (string) __('capell-ga4-reports::doctor.api_unverified'),
             remediation: (string) __('capell-ga4-reports::doctor.api_probe'),
+            id: 'legacy.ga4.reports.api.reachability',
             severity: DoctorCheckSeverity::Warning,
             evidence: ['state' => 'unverified'],
         );

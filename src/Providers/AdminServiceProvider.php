@@ -114,7 +114,7 @@ final class AdminServiceProvider extends ServiceProvider
         CapellAdmin::registerOverviewStat(
             key: 'ga4_reports_overview',
             label: fn (): string => __('capell-ga4-reports::widgets.screen_page_views'),
-            value: fn (): int => $this->ga4Overview()->screenPageViews,
+            value: fn (): string => $this->overviewValue('screenPageViews'),
             group: fn (): string => __('capell-ga4-reports::settings.fieldset'),
             sort: 120,
             settingsLabel: fn (): string => __('capell-ga4-reports::widgets.overview'),
@@ -123,7 +123,7 @@ final class AdminServiceProvider extends ServiceProvider
         CapellAdmin::registerOverviewStat(
             key: 'ga4_reports_overview.sessions',
             label: fn (): string => __('capell-ga4-reports::widgets.sessions'),
-            value: fn (): int => $this->ga4Overview()->sessions,
+            value: fn (): string => $this->overviewValue('sessions'),
             group: fn (): string => __('capell-ga4-reports::settings.fieldset'),
             sort: 121,
             settingsKey: 'ga4_reports_overview',
@@ -133,7 +133,7 @@ final class AdminServiceProvider extends ServiceProvider
         CapellAdmin::registerOverviewStat(
             key: 'ga4_reports_overview.engagement_rate',
             label: fn (): string => __('capell-ga4-reports::widgets.engagement_rate'),
-            value: fn (): string => number_format($this->ga4Overview()->engagementRate * 100, 1) . '%',
+            value: fn (): string => $this->overviewValue('engagementRate'),
             group: fn (): string => __('capell-ga4-reports::settings.fieldset'),
             sort: 122,
             settingsKey: 'ga4_reports_overview',
@@ -141,6 +141,24 @@ final class AdminServiceProvider extends ServiceProvider
         );
 
         return $this;
+    }
+
+    private function overviewValue(string $metric): string
+    {
+        $overview = $this->ga4Overview();
+        if (! $overview->hasObservations()) {
+            return $overview->availabilityLabel();
+        }
+
+        $value = match ($metric) {
+            'screenPageViews' => (string) $overview->screenPageViews,
+            'sessions' => (string) $overview->sessions,
+            default => number_format($overview->engagementRate * 100, 1) . '%',
+        };
+
+        return $overview->hasCompleteCoverage() ? $value : (string) __('capell-ga4-reports::widgets.partial_value', [
+            'value' => $value, 'observed' => $overview->observedDays, 'expected' => $overview->expectedDays,
+        ]);
     }
 
     private function ga4Overview(): GA4ReportsOverviewData

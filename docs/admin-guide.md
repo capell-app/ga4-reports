@@ -6,7 +6,7 @@ This guide is for owners and operators who want to read their Google Analytics n
 
 ### How to open the reports page
 
-1. In the admin sidebar, open the **Monitoring** group.
+1. In the admin sidebar, open the **Insights & health** group.
 2. Click **GA4 Reports**.
 3. The page shows your overview stats, a traffic trend, your top pages, and a setup status panel.
 
@@ -14,14 +14,14 @@ This guide is for owners and operators who want to read their Google Analytics n
 
 ### How to read the overview numbers
 
-1. Open **Monitoring > GA4 Reports**.
+1. Open **Insights & health > GA4 Reports**.
 2. The **GA4 Reports overview** at the top shows headline figures such as **Users**, **Sessions**, **Views**, **Events**, **Engagement rate**, and **Avg. session duration**.
-3. Each figure also shows a **Vs previous** comparison, so you can see whether it went up or down against the period before.
+3. The overview reports imported-day coverage. Missing observations display a dash and a setup or sync next step; an imported zero remains zero. **Vs previous** comparisons appear only when every day in both periods has an imported observation. Partial figures are labelled with their coverage.
 4. Below the overview, the **GA4 Reports traffic trend** plots visits over time, and **Top GA4 pages** lists your most-visited pages by **Page path** and **Page title**.
 
 ### How to check whether analytics is connected
 
-1. Open **Monitoring > GA4 Reports**.
+1. Open **Insights & health > GA4 Reports**.
 2. Find the setup status panel. It tells you whether GA4 Reports is **Configured**, shows the **Credentials file** state, the **Last status** of the sync, the **Last sync** time, and any **Last error**.
 3. If it reports that GA4 Reports is not configured, no numbers will appear until you finish the settings below.
 
@@ -47,7 +47,7 @@ This guide is for owners and operators who want to read their Google Analytics n
 
 ### How to refresh the numbers now
 
-1. Open **Monitoring > GA4 Reports**.
+1. Open **Insights & health > GA4 Reports**.
 2. Click **Sync now**.
 3. Wait for the success notification, then check that the **Last sync** time updates in the setup status panel.
 4. You do not enter any numbers by hand. They always come from Google Analytics on the schedule you set, and **Sync now** simply fetches the latest early.
@@ -62,3 +62,5 @@ This guide is for owners and operators who want to read their Google Analytics n
 | A message says the sync is already running | A sync started by the schedule or another person is still in progress | Wait for it to finish, then check the **Last sync** time                                                                                            |
 | The numbers look out of date               | The latest scheduled sync has not run yet                             | Click **Sync now** to fetch fresh figures, or check the setup status panel                                                                          |
 | A metric is unfamiliar                     | The figure measures one part of visitor behaviour                     | Note what it measures before acting; for example **Engagement rate** is the share of sessions that were active                                      |
+
+Digest CSV exports include availability and observed/expected day counts. Missing overview observations use empty metric cells; measured zero remains `0`.

@@ -6,8 +6,10 @@ namespace Capell\GA4Reports\Filament\Widgets;
 
 use Capell\Admin\Contracts\CapellFilamentWidgetContract;
 use Capell\Admin\Filament\Concerns\GatedByRoleAndSettings;
+use Capell\GA4Reports\Actions\BuildGA4ReportsOverviewAction;
 use Capell\GA4Reports\Actions\CheckGA4ReportsCredentialsPathAction;
 use Capell\GA4Reports\Actions\ResolveGA4ReportsConfigAction;
+use Capell\GA4Reports\Filament\Widgets\Concerns\BuildsGA4ReportsDashboardWindow;
 use Capell\GA4Reports\Models\GA4ReportsSyncRun;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -18,6 +20,7 @@ use Override;
 
 final class GA4ReportsSetupStatusFilamentWidget extends BaseWidget implements CapellFilamentWidgetContract
 {
+    use BuildsGA4ReportsDashboardWindow;
     use GatedByRoleAndSettings;
 
     /** @var list<string> */
@@ -53,10 +56,15 @@ final class GA4ReportsSetupStatusFilamentWidget extends BaseWidget implements Ca
     private function getRecords(): Collection
     {
         $config = ResolveGA4ReportsConfigAction::run();
-        $latestRun = GA4ReportsSyncRun::query()->latest('started_at')->first();
+        $latestRun = GA4ReportsSyncRun::query()->where('property_id', $config->propertyId)->latest('started_at')->latest('id')->first();
         $credentialsStatus = CheckGA4ReportsCredentialsPathAction::run($config->credentialsPath);
 
         $records = collect([
+            [
+                'id' => 'observations',
+                'label' => (string) __('capell-ga4-reports::widgets.observations'),
+                'value' => BuildGA4ReportsOverviewAction::run($this->getGA4ReportsWindow())->availabilityLabel(),
+            ],
             [
                 'id' => 'configured',
                 'label' => (string) __('capell-ga4-reports::widgets.configured'),

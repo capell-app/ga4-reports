@@ -40,6 +40,7 @@ final class GA4ReportsOverviewStatsFilamentWidget extends BaseWidget implements 
             ->paginated(false)
             ->searchable(false)
             ->heading(__('capell-ga4-reports::widgets.overview'))
+            ->description(fn (): string => BuildGA4ReportsOverviewAction::run($this->getGA4ReportsWindow())->availabilityLabel())
             ->columns([
                 TextColumn::make('label')
                     ->label(__('capell-ga4-reports::widgets.metric')),
@@ -60,6 +61,8 @@ final class GA4ReportsOverviewStatsFilamentWidget extends BaseWidget implements 
         $previousOverview = $window instanceof GA4ReportsWindowData
             ? BuildGA4ReportsOverviewAction::run($this->getPreviousGA4ReportsWindow($window))
             : new GA4ReportsOverviewData(0, 0, 0, 0, 0, 0.0, 0.0);
+
+        $canCompare = $overview->hasCompleteCoverage() && $previousOverview->hasCompleteCoverage();
 
         return collect([
             [
@@ -104,7 +107,17 @@ final class GA4ReportsOverviewStatsFilamentWidget extends BaseWidget implements 
                 'value' => number_format($overview->conversions),
                 'comparison' => $this->formatDelta($overview->conversions, $previousOverview->conversions),
             ],
-        ]);
+        ])->map(static function (array $record) use ($overview, $canCompare): array {
+            if (! $overview->hasObservations()) {
+                $record['value'] = '—';
+            }
+
+            if (! $canCompare) {
+                $record['comparison'] = (string) __('capell-ga4-reports::widgets.comparison_unavailable');
+            }
+
+            return $record;
+        });
     }
 
     private function formatDelta(int $current, int $previous): string

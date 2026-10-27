@@ -16,7 +16,7 @@ Laravel's scheduler must be running. The default cron expression is `0 2 * * *`,
 
 ## Where it appears and who can use it
 
-Open **Monitoring > GA4 Reports** for overview totals, traffic trend, top pages, setup status, last sync, and **Sync now**. Traffic, top-pages, and setup-status widgets can also be enabled on the main dashboard and Marketing Studio dashboard.
+Open **Monitoring > GA4 Reports** for overview totals, traffic trend, top pages, setup status, last sync, and **Sync now**. Traffic, top-pages, and setup-status widgets can also be enabled on the main dashboard. The **Marketing** workspace links to GA4 Reports under **Performance**.
 
 `View:GA4ReportsPage` controls access to the report page. That page permission also exposes **Sync now**, so grant it only to administrators who may make an immediate Google API request. Access to **GA4 Reports settings** follows the host application's settings permissions.
 

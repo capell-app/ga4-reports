@@ -3,6 +3,17 @@
 declare(strict_types=1);
 
 return [
+    'partial_value' => ':value (:observed/:expected days imported)',
+    'observations' => 'Imported observations',
+    'observation_disabled' => 'GA4 reporting is disabled. Enable reporting to connect GA4.',
+    'observation_connect' => 'Connect GA4: configure a property before importing observations.',
+    'observation_never_synced' => 'Run the first GA4 sync to import observations.',
+    'observation_failed' => 'The GA4 sync failed. No imported data covers this period; check the sync status and retry.',
+    'observation_empty' => 'No imported data covers this period. Run a sync for these dates.',
+    'observation_partial' => 'Partial imported coverage: :observed of :expected days. Comparisons require complete coverage in both periods.',
+    'observation_available' => 'Imported coverage: :observed of :expected days.',
+    'comparison_unavailable' => 'Comparison unavailable: incomplete imported coverage',
+
     'configured' => 'Configured',
     'comparison' => 'Vs previous',
     'conversions' => 'Key events',

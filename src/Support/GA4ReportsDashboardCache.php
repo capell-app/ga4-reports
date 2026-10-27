@@ -24,7 +24,7 @@ final class GA4ReportsDashboardCache
      */
     public static function rememberOverview(GA4ReportsWindowData $window, Closure $callback): GA4ReportsOverviewData
     {
-        $cacheKey = self::key('overview', $window);
+        $cacheKey = self::key('overview-v2', $window);
         $store = self::store();
         $payload = $store->get($cacheKey);
 
@@ -42,7 +42,9 @@ final class GA4ReportsDashboardCache
 
         $overview = $callback();
 
-        $store->put($cacheKey, $overview->toArray(), self::expiresAt());
+        if ($overview->hasObservations()) {
+            $store->put($cacheKey, $overview->toArray(), self::expiresAt());
+        }
 
         return $overview;
     }
@@ -107,7 +109,7 @@ final class GA4ReportsDashboardCache
 
     public static function flushForWindow(GA4ReportsWindowData $window): void
     {
-        self::store()->forget(self::key('overview', $window));
+        self::store()->forget(self::key('overview-v2', $window));
         self::store()->forget(self::key('trend', $window));
         self::store()->forget(self::key('top-pages', $window, ['limit' => 10]));
         self::store()->forget(self::key('top-pages', $window, ['limit' => 100]));

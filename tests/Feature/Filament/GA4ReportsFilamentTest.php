@@ -8,6 +8,8 @@ use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Support\Extensions\ExtensionManagementSurfaceRegistry;
 use Capell\Admin\Support\Extensions\ExtensionPageRegistry;
 use Capell\Core\Support\Settings\SettingsSchemaRegistry;
+use Capell\GA4Reports\Actions\BuildGA4ReportsWindowAction;
+use Capell\GA4Reports\Data\GA4ReportsWindowData;
 use Capell\GA4Reports\Filament\Pages\GA4ReportsPage;
 use Capell\GA4Reports\Filament\Settings\Contributors\GA4ReportsDashboardSettingsContributor;
 use Capell\GA4Reports\Filament\Settings\GA4ReportsSettingsSchema;
@@ -18,7 +20,9 @@ use Capell\GA4Reports\Filament\Widgets\GA4ReportsTopPagesTableFilamentWidget;
 use Capell\GA4Reports\Filament\Widgets\GA4ReportsTrafficTrendFilamentWidget;
 use Capell\GA4Reports\Models\GA4ReportsDailyMetric;
 use Capell\GA4Reports\Models\GA4ReportsPageMetric;
+use Capell\GA4Reports\Models\GA4ReportsSyncRun;
 use Capell\GA4Reports\Settings\GA4ReportsSettings;
+use Capell\GA4Reports\Support\GA4ReportsDashboardCache;
 use Capell\GA4Reports\Tests\GA4ReportsTestCase;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Capell\Tests\Support\InstalledRuntimeParity;
@@ -26,6 +30,7 @@ use Capell\Tests\Support\InstalledRuntimeState;
 use Capell\Tests\Support\InstalledRuntimeTestCase;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Collection;
 use Livewire\Livewire;
 
 uses(GA4ReportsTestCase::class, CreatesAdminUser::class);
@@ -126,7 +131,7 @@ it('resolves registered overview stats against the dashboard default date range'
     $sessions = collect(CapellAdmin::getOverviewStats(false))
         ->firstWhere('key', 'ga4_reports_overview.sessions');
 
-    expect($sessions?->value)->toBe('12');
+    expect($sessions?->value)->toBe(__('capell-ga4-reports::widgets.partial_value', ['value' => '12', 'observed' => 1, 'expected' => 7]));
 });
 
 it('registers GA4 extension pages and settings schema metadata', function (): void {
@@ -245,3 +250,78 @@ it('reports service account credential readiness without exposing the path', fun
         unlink($credentialsPath);
     }
 });
+
+it('distinguishes unavailable GA4 observations in overview and setup', function (string $state): void {
+    $this->actingAsAdmin();
+    configureGA4ReportsFilamentSettings();
+    $settings = resolve(GA4ReportsSettings::class);
+    $settings->enabled = $state !== 'disabled';
+    if ($state === 'connect') {
+        $settings->property_id = '';
+    }
+
+    if (in_array($state, ['failed', 'empty'], true)) {
+        GA4ReportsSyncRun::query()->create([
+            'property_id' => '123456789', 'status' => $state === 'failed' ? 'failed' : 'succeeded',
+            'window_start' => now()->subDays(30), 'window_end' => now()->subDay(),
+            'started_at' => now(), 'finished_at' => now(),
+        ]);
+    }
+
+    $overview = Livewire::test(GA4ReportsOverviewStatsFilamentWidget::class);
+    $record = ga4OverviewSessionRecord($overview->instance());
+    expect($record['value'])->toBe('—')
+        ->and($record['comparison'])->toBe(__('capell-ga4-reports::widgets.comparison_unavailable'));
+    $overview->assertSee(__('capell-ga4-reports::widgets.observation_' . $state));
+    Livewire::test(GA4ReportsSetupStatusFilamentWidget::class)->assertSee(__('capell-ga4-reports::widgets.observation_' . $state));
+})->with(['disabled', 'connect', 'never_synced', 'failed', 'empty']);
+
+it('preserves measured zero and gates comparisons on complete coverage of both periods', function (): void {
+    $this->actingAsAdmin();
+    configureGA4ReportsFilamentSettings();
+    resolve(GA4ReportsSettings::class)->sync_days = 1;
+    GA4ReportsDailyMetric::query()->create([
+        'property_id' => '123456789', 'metric_date' => now()->toDateString(),
+        'sessions' => 0, 'total_users' => 0, 'screen_page_views' => 0, 'event_count' => 0, 'conversions' => 0,
+    ]);
+    $record = ga4OverviewSessionRecord(Livewire::test(GA4ReportsOverviewStatsFilamentWidget::class, ['dashboardPeriod' => 'today'])->instance());
+    expect($record['value'])->toBe('0')
+        ->and($record['comparison'])->toBe(__('capell-ga4-reports::widgets.comparison_unavailable'));
+    GA4ReportsDailyMetric::query()->create([
+        'property_id' => '123456789', 'metric_date' => now()->subDay()->toDateString(),
+        'sessions' => 0, 'total_users' => 0, 'screen_page_views' => 0, 'event_count' => 0, 'conversions' => 0,
+    ]);
+    $window = BuildGA4ReportsWindowAction::run();
+    throw_unless($window instanceof GA4ReportsWindowData, RuntimeException::class);
+    GA4ReportsDashboardCache::flushForWindow($window);
+    $record = ga4OverviewSessionRecord(Livewire::test(GA4ReportsOverviewStatsFilamentWidget::class, ['dashboardPeriod' => 'today'])->instance());
+    expect($record['comparison'])->toBe(__('capell-ga4-reports::widgets.no_change'));
+    resolve(GA4ReportsSettings::class)->sync_days = 2;
+    $record = ga4OverviewSessionRecord(Livewire::test(GA4ReportsOverviewStatsFilamentWidget::class, ['dashboardPeriod' => 'this_week'])->instance());
+    expect($record['comparison'])->toBe(__('capell-ga4-reports::widgets.comparison_unavailable'));
+});
+
+it('shows no data rather than a first-sync prompt when only another period has imported observations', function (): void {
+    $this->actingAsAdmin();
+    configureGA4ReportsFilamentSettings();
+    GA4ReportsDailyMetric::query()->create(['property_id' => '123456789', 'metric_date' => now()->subDay()->toDateString(), 'sessions' => 10]);
+    GA4ReportsSyncRun::query()->create([
+        'property_id' => 'another-property', 'status' => 'failed', 'window_start' => now()->subDay(), 'window_end' => now(), 'started_at' => now(),
+    ]);
+    Livewire::test(GA4ReportsOverviewStatsFilamentWidget::class, ['dashboardPeriod' => 'today'])
+        ->assertSee(__('capell-ga4-reports::widgets.observation_empty'));
+    Livewire::test(GA4ReportsSetupStatusFilamentWidget::class, ['dashboardPeriod' => 'today'])
+        ->assertSee(__('capell-ga4-reports::widgets.observation_empty'));
+});
+
+/** @return array<string, mixed> */
+function ga4OverviewSessionRecord(mixed $widget): array
+{
+    throw_unless($widget instanceof GA4ReportsOverviewStatsFilamentWidget, RuntimeException::class);
+    $records = $widget->getTableRecords();
+    throw_unless($records instanceof Collection, RuntimeException::class);
+    $record = $records->firstWhere('id', 'sessions');
+    throw_unless(is_array($record), RuntimeException::class);
+
+    return capell_string_keyed_array($record);
+}

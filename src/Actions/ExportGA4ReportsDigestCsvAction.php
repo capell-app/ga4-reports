@@ -46,7 +46,7 @@ final class ExportGA4ReportsDigestCsvAction
         return $this->toCsv($rows);
     }
 
-    private static function csvValue(string|int|float|bool|null $value): string|int|float|bool|null
+    private function csvValue(string|int|float|bool|null $value): string|int|float|bool|null
     {
         // Encode only at the spreadsheet boundary; retain scalar numbers and storage values.
         return is_string($value) && preg_match('/^(?:[\x00-\x20]*[=+\-@]|[\x00-\x1f])/', $value) === 1
@@ -60,13 +60,16 @@ final class ExportGA4ReportsDigestCsvAction
     private function overviewRows(GA4ReportsDigestData $digest): array
     {
         return [
-            ['overview', 'total_users', (string) $digest->overview->totalUsers, '', '', '', ''],
-            ['overview', 'sessions', (string) $digest->overview->sessions, '', '', '', ''],
-            ['overview', 'screen_page_views', (string) $digest->overview->screenPageViews, '', '', '', ''],
-            ['overview', 'conversions', (string) $digest->overview->conversions, '', '', '', ''],
-            ['overview', 'event_count', (string) $digest->overview->eventCount, '', '', '', ''],
-            ['overview', 'engagement_rate', (string) $digest->overview->engagementRate, '', '', '', ''],
-            ['overview', 'average_session_duration', (string) $digest->overview->averageSessionDuration, '', '', '', ''],
+            ['overview', 'availability', $digest->overview->availability, '', '', '', ''],
+            ['overview', 'observed_days', (string) $digest->overview->observedDays, '', '', '', ''],
+            ['overview', 'expected_days', (string) $digest->overview->expectedDays, '', '', '', ''],
+            ['overview', 'total_users', $digest->overview->hasObservations() ? (string) $digest->overview->totalUsers : '', '', '', '', ''],
+            ['overview', 'sessions', $digest->overview->hasObservations() ? (string) $digest->overview->sessions : '', '', '', '', ''],
+            ['overview', 'screen_page_views', $digest->overview->hasObservations() ? (string) $digest->overview->screenPageViews : '', '', '', '', ''],
+            ['overview', 'conversions', $digest->overview->hasObservations() ? (string) $digest->overview->conversions : '', '', '', '', ''],
+            ['overview', 'event_count', $digest->overview->hasObservations() ? (string) $digest->overview->eventCount : '', '', '', '', ''],
+            ['overview', 'engagement_rate', $digest->overview->hasObservations() ? (string) $digest->overview->engagementRate : '', '', '', '', ''],
+            ['overview', 'average_session_duration', $digest->overview->hasObservations() ? (string) $digest->overview->averageSessionDuration : '', '', '', '', ''],
         ];
     }
 
@@ -118,7 +121,7 @@ final class ExportGA4ReportsDigestCsvAction
         throw_if($stream === false, RuntimeException::class, 'Unable to open temporary CSV stream.');
 
         foreach ($rows as $row) {
-            fputcsv($stream, array_map(self::csvValue(...), $row), escape: '');
+            fputcsv($stream, array_map($this->csvValue(...), $row), escape: '');
         }
 
         rewind($stream);

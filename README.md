@@ -121,6 +121,8 @@ Screenshot contract: `docs/screenshots.json`.
 
 - `capell:ga4-reports-doctor`
 - `capell:ga4-reports-prune`
+- `capell:ga4-reports-sync`
+- `ga4-reports:sync`
 
 ### Scheduled commands
 
@@ -178,7 +180,7 @@ Screenshot contract: `docs/screenshots.json`.
 - Settings: `Capell\GA4Reports\Settings\GA4ReportsSettings`.
 - Queues or schedules: scheduled commands `capell:ga4-reports-prune (daily; package registered)`, `capell:ga4-reports-sync (package registered)`.
 - Cache tags: `ga4-reports`.
-- Commands: `capell:ga4-reports-doctor`, `capell:ga4-reports-prune`.
+- Commands: `capell:ga4-reports-doctor`, `capell:ga4-reports-prune`, `capell:ga4-reports-sync`, `ga4-reports:sync`.
 
 ## Common Pitfalls
 
@@ -201,6 +203,12 @@ Screenshot contract: `docs/screenshots.json`.
 
 1. Install the package: `composer require capell-app/ga4-reports`.
 2. Open the package admin surface at `/admin/ga4-reports` and confirm GA4 Reports is available.
+
+## Upgrading
+
+No manual steps between minor versions.
+
+Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 
 ## Next Steps
 

@@ -7,6 +7,7 @@ namespace Capell\GA4Reports\Actions;
 use Capell\GA4Reports\Data\GA4ReportsOverviewData;
 use Capell\GA4Reports\Data\GA4ReportsWindowData;
 use Capell\GA4Reports\Models\GA4ReportsDailyMetric;
+use Capell\GA4Reports\Models\GA4ReportsSyncRun;
 use Capell\GA4Reports\Support\GA4ReportsDashboardCache;
 use Illuminate\Database\Eloquent\Builder;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -25,7 +26,9 @@ final class BuildGA4ReportsOverviewAction
         $resolvedWindow = $window ?? BuildGA4ReportsWindowAction::run();
 
         if ($resolvedWindow === null) {
-            return new GA4ReportsOverviewData(0, 0, 0, 0, 0, 0.0, 0.0);
+            $config = ResolveGA4ReportsConfigAction::run();
+
+            return new GA4ReportsOverviewData(0, 0, 0, 0, 0, 0.0, 0.0, availability: $config->enabled ? 'connect' : 'disabled');
         }
 
         return GA4ReportsDashboardCache::rememberOverview(
@@ -41,6 +44,15 @@ final class BuildGA4ReportsOverviewAction
             ->whereDate('metric_date', '>=', $window->startsAt->toDateString())
             ->whereDate('metric_date', '<=', $window->endsAt->toDateString());
 
+        $observedDays = (clone $query)->distinct()->count('metric_date');
+        $expectedDays = (int) $window->startsAt->diffInDays($window->endsAt) + 1;
+        $latestRun = GA4ReportsSyncRun::query()->where('property_id', $window->propertyId)->latest('started_at')->latest('id')->first();
+        $availability = $observedDays > 0
+            ? ($observedDays === $expectedDays ? 'available' : 'partial')
+            : ($latestRun === null
+                ? (GA4ReportsDailyMetric::query()->where('property_id', $window->propertyId)->exists() ? 'empty' : 'never_synced')
+                : ($latestRun->status === 'failed' ? 'failed' : 'empty'));
+
         $sessions = (int) (clone $query)->sum('sessions');
         $engagedSessions = (int) (clone $query)->sum('engaged_sessions');
 
@@ -52,6 +64,9 @@ final class BuildGA4ReportsOverviewAction
             conversions: (int) (clone $query)->sum('conversions'),
             engagementRate: $sessions === 0 ? 0.0 : round($engagedSessions / $sessions, 4),
             averageSessionDuration: $this->averageSessionDuration($query, $sessions),
+            observedDays: $observedDays,
+            expectedDays: $expectedDays,
+            availability: $availability,
         );
     }
 
