@@ -1,0 +1,30 @@
+{
+    "create_ga4_reports_daily_metrics_table": {
+        "names": [
+            "2026_05_10_190852_01_create_ga4_reports_daily_metrics_table"
+        ],
+        "sha256": [
+            "52a79fb7aec7712225ca912bc2fbc077d772a916ecb010e577698c6c44d4c65e",
+            "fee19d188a184f3cac0bd0883f1e3c4a5821936164fcbe0316bc8d861ea99b6f"
+        ]
+    },
+    "create_ga4_reports_page_metrics_table": {
+        "names": [
+            "2026_05_10_190852_02_create_ga4_reports_page_metrics_table"
+        ],
+        "sha256": [
+            "840a107378693f561d388c2a4507a1b212579e9572601b8173413c16a080a0e6",
+            "8f055ac5797cad75797cac92e8426f55e409c00f3b56a100e3599cc06cf0cff5",
+            "ab1c725e78f652bf4bc38fe40b2f388f61cb9c85034f607efd49d8722ae2f208"
+        ]
+    },
+    "create_ga4_reports_sync_runs_table": {
+        "names": [
+            "2026_05_10_190852_03_create_ga4_reports_sync_runs_table"
+        ],
+        "sha256": [
+            "227b2def529bef189805ca6134b53e77f1a3430249346bf8bcf69eeb03e1bf7f",
+            "8635f897bb8c6a820ba228b99bee8299b650b573c7fd1bc55f625b536282b174"
+        ]
+    }
+}

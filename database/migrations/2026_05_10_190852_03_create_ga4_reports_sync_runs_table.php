@@ -2,15 +2,17 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        $tableName = config('capell-ga4-reports.tables.sync_runs', 'ga4_reports_sync_runs');
+        $tableName = TableName::resolve(Config::string('capell-ga4-reports.tables.sync_runs', 'ga4_reports_sync_runs'));
 
         Schema::create($tableName, function (Blueprint $table): void {
             $table->id();
@@ -29,6 +31,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists(config('capell-ga4-reports.tables.sync_runs', 'ga4_reports_sync_runs'));
+        Schema::dropIfExists(TableName::resolve(Config::string('capell-ga4-reports.tables.sync_runs', 'ga4_reports_sync_runs')));
     }
 };

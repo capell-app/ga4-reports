@@ -334,6 +334,7 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
         throw_unless(is_readable($credentialsPath), GA4ReportsApiException::class, 'GA4 Reports credentials file is not readable.');
 
         try {
+            // capell-security-scan: local-stream reads the service-account credentials file at a configured local path
             $contents = file_get_contents($credentialsPath);
 
             throw_unless(is_string($contents), GA4ReportsApiException::class, 'GA4 Reports credentials file could not be read.');

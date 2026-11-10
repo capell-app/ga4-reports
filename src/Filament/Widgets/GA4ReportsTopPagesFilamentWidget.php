@@ -14,6 +14,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Number;
 use Override;
 
 final class GA4ReportsTopPagesFilamentWidget extends BaseWidget implements CapellFilamentWidgetContract
@@ -92,7 +93,7 @@ final class GA4ReportsTopPagesFilamentWidget extends BaseWidget implements Capel
         if ($previous === 0) {
             return $current === 0
                 ? (string) __('capell-ga4-reports::widgets.no_change')
-                : __('capell-ga4-reports::widgets.new_since_previous', ['value' => number_format($current)]);
+                : __('capell-ga4-reports::widgets.new_since_previous', ['value' => (string) Number::format($current, precision: 0, locale: app()->getLocale())]);
         }
 
         $change = (($current - $previous) / $previous) * 100;

@@ -2,15 +2,17 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        $tableName = config('capell-ga4-reports.tables.page_metrics', 'ga4_reports_page_metrics');
+        $tableName = TableName::resolve(Config::string('capell-ga4-reports.tables.page_metrics', 'ga4_reports_page_metrics'));
 
         Schema::create($tableName, function (Blueprint $table): void {
             $table->id();
@@ -25,13 +27,13 @@ return new class extends Migration
             $table->unsignedInteger('conversions')->default(0);
             $table->timestamps();
 
-            $table->unique(['property_id', 'metric_date', 'page_path'], 'ga_pages_property_date_path_unique');
-            $table->index(['property_id', 'metric_date'], 'ga_pages_property_date_index');
+            $table->unique(['property_id', 'metric_date', 'page_path'], TableName::namedIndex(Config::string('capell-ga4-reports.tables.page_metrics', 'ga4_reports_page_metrics'), 'ga_pages_property_date_path_unique'));
+            $table->index(['property_id', 'metric_date'], TableName::namedIndex(Config::string('capell-ga4-reports.tables.page_metrics', 'ga4_reports_page_metrics'), 'ga_pages_property_date_index'));
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists(config('capell-ga4-reports.tables.page_metrics', 'ga4_reports_page_metrics'));
+        Schema::dropIfExists(TableName::resolve(Config::string('capell-ga4-reports.tables.page_metrics', 'ga4_reports_page_metrics')));
     }
 };

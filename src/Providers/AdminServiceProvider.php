@@ -26,6 +26,7 @@ use Capell\GA4Reports\Filament\Widgets\GA4ReportsTrafficTrendFilamentWidget;
 use Capell\GA4Reports\Settings\GA4ReportsSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Number;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Throwable;
@@ -153,7 +154,7 @@ final class AdminServiceProvider extends ServiceProvider
         $value = match ($metric) {
             'screenPageViews' => (string) $overview->screenPageViews,
             'sessions' => (string) $overview->sessions,
-            default => number_format($overview->engagementRate * 100, 1) . '%',
+            default => (string) Number::format($overview->engagementRate * 100, precision: 1, locale: app()->getLocale()) . '%',
         };
 
         return $overview->hasCompleteCoverage() ? $value : (string) __('capell-ga4-reports::widgets.partial_value', [

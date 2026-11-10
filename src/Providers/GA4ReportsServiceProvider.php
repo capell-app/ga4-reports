@@ -7,6 +7,7 @@ namespace Capell\GA4Reports\Providers;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Settings\SettingsGroupMetadata;
+use Capell\Core\Support\TableName;
 use Capell\GA4Reports\Actions\ResolveGA4ReportsConfigAction;
 use Capell\GA4Reports\Contracts\GA4ReportsDataClientInterface;
 use Capell\GA4Reports\Filament\Settings\GA4ReportsSettingsSchema;
@@ -18,6 +19,7 @@ use Capell\GA4Reports\Settings\GA4ReportsSettingsMigrationProvider;
 use Capell\GA4Reports\Support\Insights\GA4ReportsDataClient;
 use Capell\GA4Reports\Support\Insights\NullGA4ReportsDataClient;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Config;
 use Override;
 use Spatie\LaravelPackageTools\Package;
 
@@ -144,9 +146,9 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
 
     private function registerProtectedTables(): self
     {
-        CapellCore::registerProtectedTable(fn (): string => config('capell-ga4-reports.tables.sync_runs', 'ga4_reports_sync_runs'));
-        CapellCore::registerProtectedTable(fn (): string => config('capell-ga4-reports.tables.daily_metrics', 'ga4_reports_daily_metrics'));
-        CapellCore::registerProtectedTable(fn (): string => config('capell-ga4-reports.tables.page_metrics', 'ga4_reports_page_metrics'));
+        CapellCore::registerProtectedTable(fn (): string => TableName::resolve(Config::string('capell-ga4-reports.tables.sync_runs', 'ga4_reports_sync_runs')));
+        CapellCore::registerProtectedTable(fn (): string => TableName::resolve(Config::string('capell-ga4-reports.tables.daily_metrics', 'ga4_reports_daily_metrics')));
+        CapellCore::registerProtectedTable(fn (): string => TableName::resolve(Config::string('capell-ga4-reports.tables.page_metrics', 'ga4_reports_page_metrics')));
 
         return $this;
     }

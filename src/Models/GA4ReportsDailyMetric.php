@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\GA4Reports\Models;
 
+use Capell\Core\Support\TableName;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -29,7 +30,7 @@ final class GA4ReportsDailyMetric extends Model
     {
         $tableName = config('capell-ga4-reports.tables.daily_metrics');
 
-        return is_string($tableName) ? $tableName : 'ga4_reports_daily_metrics';
+        return TableName::resolve(is_string($tableName) ? $tableName : 'ga4_reports_daily_metrics');
     }
 
     /**

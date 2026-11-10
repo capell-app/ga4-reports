@@ -40,6 +40,7 @@ final class CheckGA4ReportsCredentialsPathAction
         }
 
         try {
+            // capell-security-scan: local-stream reads the service-account credentials file at a configured local path
             $contents = file_get_contents($path);
 
             if (! is_string($contents)) {

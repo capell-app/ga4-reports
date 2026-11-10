@@ -20,7 +20,9 @@
         "conflicts": []
     },
     "providers": {
-        "metadata": [],
+        "metadata": [
+            "Capell\\GA4Reports\\Providers\\MigrationMetadataServiceProvider"
+        ],
         "install": [],
         "runtime": ["Capell\\GA4Reports\\Providers\\GA4ReportsServiceProvider"],
         "admin": ["Capell\\GA4Reports\\Providers\\AdminServiceProvider"],
@@ -218,6 +220,22 @@
     },
     "marketplace": {
         "summary": "Pull Google Analytics 4 traffic, top-page, and conversion snapshots into your Capell admin on a daily schedule, without per-pageview API calls or leaving the CMS.",
+        "problem": "Our content team has to leave the CMS to check Google Analytics performance.",
+        "outcome": "The admin has recent Google Analytics traffic and page performance snapshots.",
+        "faq": [
+            {
+                "question": "Where are analytics snapshots kept?",
+                "answer": "Daily metrics, page metrics and sync-run records are stored locally for cached admin reporting."
+            },
+            {
+                "question": "How current is the report?",
+                "answer": "Administrators can review sync freshness and history alongside the metrics."
+            },
+            {
+                "question": "What can editors review?",
+                "answer": "The admin shows overview metrics, traffic trends and top pages."
+            }
+        ],
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",

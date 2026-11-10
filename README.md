@@ -2,171 +2,52 @@
 
 <!-- prettier-ignore-start -->
 
-## What This Plugin Adds
+## What It Does
 
-GA4 Reports is an **Available**, **Schema-owning** Capell package in the **Capell Marketing & Growth** product group. It ships as `capell-app/ga4-reports` and extends these surfaces: admin, console.
+GA4 Reports synchronises Google Analytics 4 metrics into local daily, page, and sync-run records for cached admin reporting.
 
-GA4 Reports synchronizes Google Analytics 4 metrics into local daily, page, and sync-run records for cached admin reporting.
+- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/ga4-reports).
+- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/extensions/ga4-reports).
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.75`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`, `spatie/laravel-package-tools ^1.14.1`.
+- **Install:** `composer require capell-app/ga4-reports`.
 
 Administrators configure the property and credentials, then review overview metrics, traffic trends, top pages, setup state, and sync freshness from the admin page and widgets.
 
-Status details:
-
-- Status: Available
-- Tier: premium
-- Bundle: marketing-growth
-- Composer package: `capell-app/ga4-reports`
-- Namespace: `Capell\GA4Reports`
-- Theme key: not applicable
-
-## Why It Matters
+## Who It Is For
 
 **For developers:** A replaceable data-client contract and focused sync and report Actions keep external API calls off the admin render path.
 
 **For teams:** Content and marketing teams can read recent traffic and page performance beside their CMS work and use sync history to judge whether the snapshot is current.
 
-## Screens And Workflow
+## Quick Start
 
-Screenshot contract: `docs/screenshots.json`.
+1. Install the package: `composer require capell-app/ga4-reports`.
+2. Open the package admin surface at `/admin/ga4-reports` and confirm GA4 Reports is available.
+
+## Configure
+
+- **Configuration files:** `config/capell-ga4-reports.php`.
+- **Admin settings:** `Capell\GA4Reports\Settings\GA4ReportsSettings`.
+- **Commands:** `php artisan capell:ga4-reports-doctor`, `php artisan capell:ga4-reports-prune`, `php artisan capell:ga4-reports-sync`, `php artisan ga4-reports:sync`.
+
+## Limits And Pitfalls
+
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.75`.
+- Run migrations before opening package resources or public routes.
+- Keep the host Laravel scheduler running so package-registered schedules can execute: `capell:ga4-reports-prune (daily; package registered)`, `capell:ga4-reports-sync (package registered)`.
+- Custom write integrations must preserve invalidation for `ga4-reports` cache tags.
+
+## Screens And Workflow
 
 ![GA4 Reports dashboard page](docs/screenshots/ga4-reports-dashboard-page.png)
 
 ![GA4 Reports setup status widget](docs/screenshots/ga4-reports-setup-status.png)
 
-- GA4 Reports dashboard page (admin, required evidence).
-- GA4 Reports setup status widget (admin, required evidence).
-- GA4 Reports settings (admin, required evidence).
-- GA4 Reports top pages detail (admin, supplementary evidence).
-- GA4 Reports dashboard page with admin sidebar menu open (admin, supplementary evidence).
-
-## Technical Shape
-
-### Service providers
-
-- `Capell\GA4Reports\Providers\GA4ReportsServiceProvider`
-- `Capell\GA4Reports\Providers\AdminServiceProvider`
-
-### Config files
-
-- `packages/ga4-reports/config/capell-ga4-reports.php`
-
-### Migrations
-
-- `packages/ga4-reports/database/migrations/2026_05_10_190852_01_create_ga4_reports_daily_metrics_table.php`
-- `packages/ga4-reports/database/migrations/2026_05_10_190852_02_create_ga4_reports_page_metrics_table.php`
-- `packages/ga4-reports/database/migrations/2026_05_10_190852_03_create_ga4_reports_sync_runs_table.php`
-
-### Settings migrations
-
-- `packages/ga4-reports/database/settings/2026_05_10_190853_01_create_ga4_reports_settings.php`
-- `packages/ga4-reports/database/settings/2026_10_02_000001_add_ga4_reports_sync_cron.php`
-
-### Settings classes
-
-- `GA4ReportsSettings`
-- `GA4ReportsSettingsMigrationProvider`
-
-### Models
-
-- `GA4ReportsDailyMetric`
-- `GA4ReportsPageMetric`
-- `GA4ReportsSyncRun`
-
-### Filament classes
-
-- `GA4ReportsPage`
-- `GA4ReportsDashboardSettingsContributor`
-- `GA4ReportsSettingsSchema`
-- `BuildsGA4ReportsDashboardWindow`
-- `GA4ReportsOverviewStatsFilamentWidget`
-- `GA4ReportsSetupStatusFilamentWidget`
-- `GA4ReportsTopPagesFilamentWidget`
-- `GA4ReportsTopPagesTableFilamentWidget`
-- `GA4ReportsTrafficTrendFilamentWidget`
-
-### Extension contracts
-
-- `GA4ReportsDataClientInterface`
-
-### Actions
-
-- `BuildGA4ReportsDigestAction`
-- `BuildGA4ReportsOverviewAction`
-- `BuildGA4ReportsTrendAction`
-- `BuildGA4ReportsWindowAction`
-- `BuildTopGA4ReportsPagesAction`
-- `CheckGA4ReportsCredentialsPathAction`
-- `ExportGA4ReportsDigestCsvAction`
-- `PersistGA4ReportsDailyMetricAction`
-- `PersistGA4ReportsPageMetricAction`
-- `PruneGA4ReportsSyncRunsAction`
-- `RedactGA4ReportsSyncErrorMessageAction`
-- `ResolveGA4ReportsConfigAction`
-- `SyncGA4ReportsMetricsAction`
-
-### Data objects
-
-- `GA4ReportsConfigData`
-- `GA4ReportsCredentialsStatusData`
-- `GA4ReportsDailyMetricData`
-- `GA4ReportsDigestData`
-- `GA4ReportsOverviewData`
-- `GA4ReportsPageMetricData`
-- `GA4ReportsSyncResultData`
-- `GA4ReportsTopPageData`
-- `GA4ReportsTrendPointData`
-- `GA4ReportsWindowData`
-
-### Command signatures
-
-- `capell:ga4-reports-doctor`
-- `capell:ga4-reports-prune`
-- `capell:ga4-reports-sync`
-- `ga4-reports:sync`
-
-### Scheduled commands
-
-- `capell:ga4-reports-prune (daily; package registered)`
-- `capell:ga4-reports-sync (package registered)`
-
-### Console command classes
-
-- `GA4ReportsDoctorCommand`
-- `PruneGA4ReportsSyncRunsCommand`
-- `SyncGA4ReportsCommand`
-
-### Manifest contributions
-
-- `admin-page: Capell\GA4Reports\Manifest\GA4ReportsAdminPageContribution`
-- `console-command: Capell\GA4Reports\Manifest\GA4ReportsConsoleCommandsContribution`
-- `dashboard-widget: Capell\GA4Reports\Manifest\GA4ReportsDashboardFilamentWidgetsContribution`
-- `health-check: Capell\GA4Reports\Manifest\GA4ReportsHealthContribution`
-- `model: Capell\GA4Reports\Manifest\GA4ReportsModelsContribution`
-- `overview-stat: Capell\GA4Reports\Manifest\GA4ReportsOverviewStatsContribution`
-- `scheduled-job: Capell\GA4Reports\Manifest\GA4ReportsRetentionScheduleContribution`
-- `scheduled-job: Capell\GA4Reports\Manifest\GA4ReportsScheduledSyncContribution`
-- `setting: Capell\GA4Reports\Manifest\GA4ReportsSettingsContribution`
-
-### Health checks
-
-- `Capell\GA4Reports\Health\Ga4ReportsHealthCheck`
-
-### Blade views
-
-- `packages/ga4-reports/resources/views/filament/pages/ga4-reports.blade.php`
-
-### Cache tags
-
-- `ga4-reports`
-
-
-## Data Model
-
-- Required tables: `ga4_reports_sync_runs`, `ga4_reports_daily_metrics`, `ga4_reports_page_metrics`.
-- Models: `GA4ReportsDailyMetric`, `GA4ReportsPageMetric`, `GA4ReportsSyncRun`.
-- Migration files: `2026_05_10_190852_01_create_ga4_reports_daily_metrics_table.php`, `2026_05_10_190852_02_create_ga4_reports_page_metrics_table.php`, `2026_05_10_190852_03_create_ga4_reports_sync_runs_table.php`.
-- Migration impact: run host migrations through the package install flow before opening package surfaces.
-- Deletion/retention behaviour: retention is scheduled through `capell:ga4-reports-prune` (daily; registered by the package provider).
+- GA4 Reports dashboard page (admin).
+- GA4 Reports setup status widget (admin).
+- GA4 Reports settings (admin).
+- GA4 Reports top pages detail (admin).
+- GA4 Reports dashboard page with admin sidebar menu open (admin).
 
 ## Install Impact
 
@@ -182,14 +63,6 @@ Screenshot contract: `docs/screenshots.json`.
 - Cache tags: `ga4-reports`.
 - Commands: `capell:ga4-reports-doctor`, `capell:ga4-reports-prune`, `capell:ga4-reports-sync`, `ga4-reports:sync`.
 
-## Common Pitfalls
-
-- Keep required Capell packages on compatible v4 releases: `capell-app/admin`, `capell-app/core`.
-- Run migrations before opening package resources or public routes.
-- Review package configuration before production-like verification: `config/capell-ga4-reports.php`, `Capell\GA4Reports\Settings\GA4ReportsSettings`.
-- Keep the host Laravel scheduler running so package-registered schedules can execute: `capell:ga4-reports-prune (daily; package registered)`, `capell:ga4-reports-sync (package registered)`.
-- Custom write integrations must preserve invalidation for `ga4-reports` cache tags.
-
 ## Troubleshooting
 
 | Symptom | Likely cause | Check | Fix |
@@ -198,11 +71,6 @@ Screenshot contract: `docs/screenshots.json`.
 | Package surface is missing after install | Provider or manifest is not loaded | Confirm `capell.json`, package `composer.json`, and provider registration | Reinstall the package, refresh Composer autoload, and clear host caches |
 | Admin screen or command fails on missing table | Package migrations have not run | Check the tables listed in `Data Model` | Run host migrations and rerun the focused package test |
 | Background work does not run | Queue worker or declared schedule is not active | Check the jobs and scheduled commands listed in `Technical Shape` | Start the queue worker or host scheduler, then run the focused command or package test |
-
-## Quick Start
-
-1. Install the package: `composer require capell-app/ga4-reports`.
-2. Open the package admin surface at `/admin/ga4-reports` and confirm GA4 Reports is available.
 
 ## Upgrading
 
@@ -218,7 +86,7 @@ Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 - [Admin guide](docs/admin-guide.md)
 - Configuration files: [`config/capell-ga4-reports.php`](config/capell-ga4-reports.php).
 - [Troubleshooting](#troubleshooting)
-- [Screenshot contract](docs/screenshots.json)
+- [Developer reference](docs/reference.md)
 - [Marketplace assets](docs/assets/marketplace/)
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)

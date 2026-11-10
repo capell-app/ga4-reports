@@ -9,6 +9,6 @@ return [
     'summary' => 'Synced :daily daily rows and :pages page rows.',
     'sync_now' => 'Sync now',
     'queued' => 'GA4 Reports sync queued.',
-    'retention_pruned' => 'Pruned :count expired GA4 Reports sync run(s).',
+    'retention_pruned' => 'Expired GA4 Reports sync runs pruned: :count.',
     'synced' => 'GA4 Reports metrics synced.',
 ];

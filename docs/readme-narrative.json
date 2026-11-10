@@ -1,6 +1,6 @@
 {
     "whatThisPluginAdds": {
-        "text": "GA4 Reports synchronizes Google Analytics 4 metrics into local daily, page, and sync-run records for cached admin reporting.",
+        "text": "GA4 Reports synchronises Google Analytics 4 metrics into local daily, page, and sync-run records for cached admin reporting.",
         "evidence": [
             "capell.json",
             "src/Models/GA4ReportsDailyMetric.php",

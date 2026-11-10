@@ -14,6 +14,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Number;
 use Override;
 
 final class GA4ReportsOverviewStatsFilamentWidget extends BaseWidget implements CapellFilamentWidgetContract
@@ -68,31 +69,31 @@ final class GA4ReportsOverviewStatsFilamentWidget extends BaseWidget implements 
             [
                 'id' => 'screen-page-views',
                 'label' => (string) __('capell-ga4-reports::widgets.screen_page_views'),
-                'value' => number_format($overview->screenPageViews),
+                'value' => (string) Number::format($overview->screenPageViews, precision: 0, locale: app()->getLocale()),
                 'comparison' => $this->formatDelta($overview->screenPageViews, $previousOverview->screenPageViews),
             ],
             [
                 'id' => 'sessions',
                 'label' => (string) __('capell-ga4-reports::widgets.sessions'),
-                'value' => number_format($overview->sessions),
+                'value' => (string) Number::format($overview->sessions, precision: 0, locale: app()->getLocale()),
                 'comparison' => $this->formatDelta($overview->sessions, $previousOverview->sessions),
             ],
             [
                 'id' => 'total-users',
                 'label' => (string) __('capell-ga4-reports::widgets.total_users'),
-                'value' => number_format($overview->totalUsers),
+                'value' => (string) Number::format($overview->totalUsers, precision: 0, locale: app()->getLocale()),
                 'comparison' => $this->formatDelta($overview->totalUsers, $previousOverview->totalUsers),
             ],
             [
                 'id' => 'events',
                 'label' => (string) __('capell-ga4-reports::widgets.events'),
-                'value' => number_format($overview->eventCount),
+                'value' => (string) Number::format($overview->eventCount, precision: 0, locale: app()->getLocale()),
                 'comparison' => $this->formatDelta($overview->eventCount, $previousOverview->eventCount),
             ],
             [
                 'id' => 'engagement-rate',
                 'label' => (string) __('capell-ga4-reports::widgets.engagement_rate'),
-                'value' => number_format($overview->engagementRate * 100, 1) . '%',
+                'value' => (string) Number::format($overview->engagementRate * 100, precision: 1, locale: app()->getLocale()) . '%',
                 'comparison' => $this->formatPercentagePointDelta($overview->engagementRate, $previousOverview->engagementRate),
             ],
             [
@@ -104,7 +105,7 @@ final class GA4ReportsOverviewStatsFilamentWidget extends BaseWidget implements 
             [
                 'id' => 'conversions',
                 'label' => (string) __('capell-ga4-reports::widgets.conversions'),
-                'value' => number_format($overview->conversions),
+                'value' => (string) Number::format($overview->conversions, precision: 0, locale: app()->getLocale()),
                 'comparison' => $this->formatDelta($overview->conversions, $previousOverview->conversions),
             ],
         ])->map(static function (array $record) use ($overview, $canCompare): array {
@@ -125,7 +126,7 @@ final class GA4ReportsOverviewStatsFilamentWidget extends BaseWidget implements 
         if ($previous === 0) {
             return $current === 0
                 ? (string) __('capell-ga4-reports::widgets.no_change')
-                : __('capell-ga4-reports::widgets.new_since_previous', ['value' => number_format($current)]);
+                : __('capell-ga4-reports::widgets.new_since_previous', ['value' => (string) Number::format($current, precision: 0, locale: app()->getLocale())]);
         }
 
         $change = (($current - $previous) / $previous) * 100;
@@ -142,7 +143,7 @@ final class GA4ReportsOverviewStatsFilamentWidget extends BaseWidget implements 
 
     private function formatSeconds(float $seconds): string
     {
-        return number_format($seconds, 1) . 's';
+        return (string) Number::format($seconds, precision: 1, locale: app()->getLocale()) . 's';
     }
 
     private function formatSecondsDelta(float $current, float $previous): string
