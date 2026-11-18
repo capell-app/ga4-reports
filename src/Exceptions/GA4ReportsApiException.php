@@ -6,4 +6,4 @@ namespace Capell\GA4Reports\Exceptions;
 
 use RuntimeException;
 
-final class GA4ReportsApiException extends RuntimeException {}
+class GA4ReportsApiException extends RuntimeException {}

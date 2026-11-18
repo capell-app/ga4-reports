@@ -4,11 +4,11 @@
     "scenarios": {
         "default": {
             "source": {
-                "ref": "c92ce184be4d91c372f35ca125ea25f6c1308599",
-                "commit": "c92ce184be4d91c372f35ca125ea25f6c1308599",
+                "ref": "HEAD",
+                "commit": "4e8eaae89410b50df5f6c1be224c53ba707be7b9",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "3580865cd4ce9864473e061f2cf2837a67b0380071f3124e3e2a0ca923c9be0d",
-                    "Providers/GA4ReportsServiceProvider.php": "8f346c84d34c87ff7fb4d8ef33b8f416ffd8dce55e0ed7e1078f2ef54e21c657",
+                    "Providers/GA4ReportsServiceProvider.php": "315c7de52546c1f99b924ee218d924f03725f695f265db45f8e57a9365eb6c73",
                     "Providers/MigrationMetadataServiceProvider.php": "83e08a8b79582926fe3a29b5767e5466411d931d3bee98fc738ca1ffbc38d071"
                 },
                 "configure": null
@@ -601,7 +601,7 @@
                                     "group": "ga4_reports",
                                     "icon": "o-chart-bar-square",
                                     "label": "capell-ga4-reports::settings.title",
-                                    "navigationGroup": "capell-admin::navigation.group_monitoring",
+                                    "navigationGroup": "reports",
                                     "navigationSort": 90,
                                     "packageName": "capell-app/ga4-reports"
                                 }

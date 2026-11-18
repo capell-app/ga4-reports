@@ -105,7 +105,7 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
             group: 'ga4_reports',
             label: 'capell-ga4-reports::settings.title',
             icon: Heroicon::OutlinedChartBarSquare,
-            navigationGroup: 'capell-admin::navigation.group_monitoring',
+            navigationGroup: 'reports',
             navigationSort: 90,
             packageName: self::$packageName,
         ));

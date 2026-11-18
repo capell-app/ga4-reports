@@ -6,7 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
-    "description": "Review Google Analytics 4 traffic, top pages and sync freshness inside the Capell admin. Synchronise metrics into local records for cached daily reporting.",
+    "description": "Show Google Analytics 4 visits, sessions and top pages on a Capell admin page and dashboard cards, refreshed daily from a read-only Google connection.",
     "product": {
         "group": "Capell Marketing & Growth",
         "tier": "premium",
@@ -65,9 +65,9 @@
             "type": "overview-stat",
             "class": "Capell\\GA4Reports\\Manifest\\GA4ReportsOverviewStatsContribution",
             "keys": [
-                "ga4_reports_overview",
-                "ga4_reports_overview.sessions",
-                "ga4_reports_overview.engagement_rate"
+                "overview-stat:ga4_reports_overview",
+                "overview-stat:ga4_reports_overview.sessions",
+                "overview-stat:ga4_reports_overview.engagement_rate"
             ],
             "settingsKey": "ga4_reports_overview"
         },
@@ -219,48 +219,60 @@
         "privateDocsRequested": true
     },
     "marketplace": {
-        "summary": "Pull Google Analytics 4 traffic, top-page, and conversion snapshots into your Capell admin on a daily schedule, without per-pageview API calls or leaving the CMS.",
-        "problem": "Our content team has to leave the CMS to check Google Analytics performance.",
-        "outcome": "The admin has recent Google Analytics traffic and page performance snapshots.",
+        "summary": "Recent visits, sessions and most-viewed pages from Google Analytics 4, shown in your Capell admin.",
+        "description": "Bring a small, fixed set of Google Analytics 4 figures into the admin. Page views, sessions, engagement, a traffic trend and a top pages table are read from your own GA4 property with a read-only Google service account, kept as a local copy and refreshed on a schedule you set. The cards also appear on the admin dashboard for administrators.",
+        "problem": "Checking a page's numbers means logging into Google Analytics every time.",
+        "outcome": "Visits and top pages sit beside your content, with the date of the last update.",
         "faq": [
             {
-                "question": "Where are analytics snapshots kept?",
-                "answer": "Daily metrics, page metrics and sync-run records are stored locally for cached admin reporting."
+                "question": "Does GA4 Reports add Google Analytics tracking to my public pages?",
+                "answer": "No. It only reads from a Google Analytics 4 property that already collects data from your site, and its pages and cards stay in the admin."
             },
             {
-                "question": "How current is the report?",
-                "answer": "Administrators can review sync freshness and history alongside the metrics."
+                "question": "What do I need in place before it shows any figures?",
+                "answer": "A Google Analytics 4 property collecting your site's data, and a key file for a Google service account with read access. Your developer or host saves the file on the server and you enter its path in settings. Refreshing needs background jobs running."
             },
             {
-                "question": "What can editors review?",
-                "answer": "The admin shows overview metrics, traffic trends and top pages."
+                "question": "Who can open the GA4 Reports page?",
+                "answer": "Super Admins can, and they can give other administrators access. The same cards can sit on the main dashboard, and neither shows on your public pages."
+            },
+            {
+                "question": "How up to date are the figures?",
+                "answer": "They are a copy of finished days up to yesterday, refreshed overnight by default. A button on the page fetches the latest on request, and a note shows when the last refresh finished and what went wrong if one failed."
             }
         ],
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",
-                "alt": "GA4 Reports extension preview image",
-                "caption": "GA4 Reports extension preview"
+                "alt": "Marketplace card titled GA4 Reports with a bar chart of daily traffic and summary figures beside a three-step diagram",
+                "caption": "The card that represents GA4 Reports on its Marketplace listing."
             },
             {
                 "path": "docs/screenshots/ga4-reports-dashboard-page.png",
-                "alt": "GA4 Reports admin dashboard with traffic trend, top pages, conversions, and sync state",
-                "caption": "GA4 reports dashboard"
+                "alt": "GA4 Reports page with a table of views, sessions, users and engagement, each compared with the previous period",
+                "caption": "Read the headline figures and how they compare with the period before."
             },
             {
                 "path": "docs/screenshots/ga4-reports-setup-status.png",
-                "alt": "GA4 Reports setup status widget showing property, credentials, and sync readiness",
-                "caption": "Setup status widget"
+                "alt": "Lower part of the GA4 Reports page with a refresh status table above a table of top pages with paths, titles and views",
+                "caption": "Check when the last refresh ran and which pages were viewed most."
             },
             {
                 "path": "docs/screenshots/ga4-reports-settings.png",
-                "alt": "GA4 Reports settings for property ID, credentials, route slug, sync window, and enabled state",
-                "caption": "GA4 reports settings"
+                "alt": "GA4 Reports settings panel with a reporting switch, property ID, credentials path, days to import, schedule and page address",
+                "caption": "Enter your property and key file path here, then switch reporting on."
             }
         ],
         "categories": ["admin", "console", "growth"]
     },
     "contributionTraceability": {
-        "deferredContributions": []
+        "deferredContributions": [],
+        "contributions": [
+            {
+                "type": "admin-action-extender",
+                "key": "marketing-action:ga4-reports.performance",
+                "providerBucket": "admin"
+            }
+        ]
     }
 }

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use Capell\GA4Reports\Data\GA4ReportsWindowData;
 use Capell\GA4Reports\Exceptions\GA4ReportsApiException;
+use Capell\GA4Reports\Exceptions\GA4ReportsMissingAccessTokenException;
 use Capell\GA4Reports\Support\Insights\GA4ReportsDataClient;
 use Capell\GA4Reports\Tests\GA4ReportsTestCase;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
 
@@ -372,6 +374,60 @@ it('reports quota exhaustion clearly after retry attempts are exhausted', functi
     unlink($credentialsPath);
 
     Http::assertSentCount(3);
+});
+
+it('stores the cached access token encrypted', function (): void {
+    $credentialsPath = createGA4ReportsCredentialsFile();
+    config(['cache.default' => 'array']);
+
+    Http::fake([
+        'https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'plain-secret-token', 'expires_in' => 3600], 200),
+        'https://analyticsdata.googleapis.com/*' => Http::response(['rows' => [createGA4ReportsDailyReportRow()]], 200),
+    ]);
+
+    (new GA4ReportsDataClient([
+        'enabled' => true,
+        'property_id' => '123456789',
+        'credentials_path' => $credentialsPath,
+    ]))->dailyMetrics(new GA4ReportsWindowData(
+        startsAt: CarbonImmutable::parse('2026-05-04'),
+        endsAt: CarbonImmutable::parse('2026-05-04'),
+        propertyId: '123456789',
+    ));
+
+    unlink($credentialsPath);
+
+    $cacheKey = 'capell-ga4-reports:access-token:' . hash('sha256', 'ga4-reports@example.iam.gserviceaccount.com|https://oauth2.googleapis.com/token|https://www.googleapis.com/auth/analytics.readonly');
+    $stored = Cache::get($cacheKey);
+
+    throw_unless(is_string($stored), RuntimeException::class, 'Expected an encrypted token string in the cache.');
+
+    expect(serialize($stored))->not->toContain('plain-secret-token')
+        ->and(Crypt::decryptString($stored))->toContain('plain-secret-token');
+});
+
+it('throws a named exception when Google returns an empty access token', function (): void {
+    $credentialsPath = createGA4ReportsCredentialsFile();
+
+    Http::fake([
+        'https://oauth2.googleapis.com/token' => Http::response(['access_token' => ''], 200),
+        'https://analyticsdata.googleapis.com/*' => Http::response([], 200),
+    ]);
+
+    $client = new GA4ReportsDataClient([
+        'enabled' => true,
+        'property_id' => '123456789',
+        'credentials_path' => $credentialsPath,
+    ]);
+
+    expect(fn (): array => $client->dailyMetrics(new GA4ReportsWindowData(
+        startsAt: CarbonImmutable::parse('2026-05-04'),
+        endsAt: CarbonImmutable::parse('2026-05-04'),
+        propertyId: '123456789',
+    )))->toThrow(GA4ReportsMissingAccessTokenException::class);
+
+    unlink($credentialsPath);
+    Http::assertSentCount(1);
 });
 
 it('throws when the GA4 API fails', function (): void {

@@ -105,9 +105,9 @@ it('declares implemented GA4 reporting contributions and validates manifest cont
         ->and($contributions->contains(fn (array $contribution): bool => ($contribution['type'] ?? null) === 'overview-stat'
             && ($contribution['class'] ?? null) === GA4ReportsOverviewStatsContribution::class
             && ($contribution['keys'] ?? []) === [
-                'ga4_reports_overview',
-                'ga4_reports_overview.sessions',
-                'ga4_reports_overview.engagement_rate',
+                'overview-stat:ga4_reports_overview',
+                'overview-stat:ga4_reports_overview.sessions',
+                'overview-stat:ga4_reports_overview.engagement_rate',
             ]))->toBeTrue()
         ->and($contributions->contains(fn (array $contribution): bool => ($contribution['type'] ?? null) === 'model'
             && ($contribution['class'] ?? null) === GA4ReportsModelsContribution::class

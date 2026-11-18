@@ -2,6 +2,14 @@
 
 <!-- prettier-ignore-start -->
 
+Your Capell admin gets a Google Analytics page with overview figures, a traffic trend and a table of your most-viewed pages. You can answer a colleague without opening another site. It reads from a Google Analytics 4 property that already collects data from your site.
+
+It also needs a key file for a Google service account with read access. Your developer or host saves that file on the server, and you enter its path in settings. Refreshing the figures needs background jobs running on your server.
+
+Super Admins see the page and can give other administrators access. The same cards can sit on the main dashboard, and neither shows on your public pages. The overview says how many days of the period have been imported so far.
+
+The figures are a copy of finished days up to yesterday, refreshed overnight by default. A button on the page fetches the latest on request, and a note shows when the last refresh finished and what went wrong if one failed. The overview then gives you page views, sessions and engagement for this week.
+
 ## What it does
 
 GA4 Reports copies aggregate Google Analytics 4 metrics into Capell on a schedule. The admin page and dashboard widgets read these local snapshots rather than calling Google during every page view, so a Google API outage does not remove the last successfully stored report.

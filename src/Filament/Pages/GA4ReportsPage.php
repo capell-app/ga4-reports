@@ -6,6 +6,7 @@ namespace Capell\GA4Reports\Filament\Pages;
 
 use BackedEnum;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
+use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\GA4Reports\Actions\ResolveGA4ReportsConfigAction;
 use Capell\GA4Reports\Actions\SyncGA4ReportsMetricsAction;
 use Capell\GA4Reports\Filament\Widgets\GA4ReportsOverviewStatsFilamentWidget;
@@ -47,9 +48,9 @@ final class GA4ReportsPage extends Page
     }
 
     #[Override]
-    public static function getNavigationGroup(): string
+    public static function getNavigationGroup(): NavigationGroupEnum
     {
-        return __('capell-admin::navigation.group_monitoring');
+        return NavigationGroupEnum::Reports;
     }
 
     #[Override]

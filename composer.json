@@ -1,6 +1,6 @@
 {
     "name": "capell-app/ga4-reports",
-    "description": "Pull Google Analytics 4 traffic, top-page, and conversion snapshots into your Capell admin on a daily schedule — no per-pageview API calls, no leaving the CMS.",
+    "description": "Show Google Analytics 4 visits, sessions and top pages on a Capell admin page and dashboard cards.",
     "keywords": [
         "capell",
         "ga4-reports",

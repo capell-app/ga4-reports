@@ -2,27 +2,27 @@
 
 <!-- prettier-ignore-start -->
 
-## What It Does
+Your Capell admin gets a Google Analytics page with overview figures, a traffic trend and a table of your most-viewed pages. You can answer a colleague without opening another site. It reads from a Google Analytics 4 property that already collects data from your site.
 
-GA4 Reports synchronises Google Analytics 4 metrics into local daily, page, and sync-run records for cached admin reporting.
+It also needs a key file for a Google service account with read access. Your developer or host saves that file on the server, and you enter its path in settings. Refreshing the figures needs background jobs running on your server.
+
+Super Admins see the page and can give other administrators access. The same cards can sit on the main dashboard, and neither shows on your public pages. The overview says how many days of the period have been imported so far.
+
+The figures are a copy of finished days up to yesterday, refreshed overnight by default. A button on the page fetches the latest on request, and a note shows when the last refresh finished and what went wrong if one failed. The overview then gives you page views, sessions and engagement for this week.
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/ga4-reports).
 - **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/extensions/ga4-reports).
 - **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.75`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`, `spatie/laravel-package-tools ^1.14.1`.
 - **Install:** `composer require capell-app/ga4-reports`.
 
-Administrators configure the property and credentials, then review overview metrics, traffic trends, top pages, setup state, and sync freshness from the admin page and widgets.
-
-## Who It Is For
-
-**For developers:** A replaceable data-client contract and focused sync and report Actions keep external API calls off the admin render path.
-
-**For teams:** Content and marketing teams can read recent traffic and page performance beside their CMS work and use sync history to judge whether the snapshot is current.
-
 ## Quick Start
 
 1. Install the package: `composer require capell-app/ga4-reports`.
 2. Open the package admin surface at `/admin/ga4-reports` and confirm GA4 Reports is available.
+
+## For Developers
+
+A replaceable data-client contract and focused sync and report Actions keep external API calls off the admin render path.
 
 ## Configure
 

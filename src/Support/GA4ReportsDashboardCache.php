@@ -19,6 +19,8 @@ final class GA4ReportsDashboardCache
 {
     private const string TAG = 'ga4-reports';
 
+    private const string GENERATION_KEY = 'capell-ga4-reports:dashboard:generation';
+
     /**
      * @param  Closure(): GA4ReportsOverviewData  $callback
      */
@@ -107,12 +109,21 @@ final class GA4ReportsDashboardCache
         return $topPages;
     }
 
+    /**
+     * Invalidates every cached dashboard entry, not only the given window's.
+     *
+     * Entry keys embed a generation number that this bumps, so stores without
+     * tag support (file, database) drop entries for every period and limit.
+     */
     public static function flushForWindow(GA4ReportsWindowData $window): void
     {
-        self::store()->forget(self::key('overview-v2', $window));
-        self::store()->forget(self::key('trend', $window));
-        self::store()->forget(self::key('top-pages', $window, ['limit' => 10]));
-        self::store()->forget(self::key('top-pages', $window, ['limit' => 100]));
+        $store = Cache::store();
+
+        if ($store->get(self::GENERATION_KEY) === null) {
+            $store->forever(self::GENERATION_KEY, 1);
+        }
+
+        $store->increment(self::GENERATION_KEY);
 
         try {
             Cache::tags([self::TAG])->flush();
@@ -134,6 +145,13 @@ final class GA4ReportsDashboardCache
         }
 
         return Cache::store();
+    }
+
+    private static function generation(): int
+    {
+        $generation = Cache::store()->get(self::GENERATION_KEY);
+
+        return is_numeric($generation) ? (int) $generation : 0;
     }
 
     private static function expiresAt(): DateTimeInterface
@@ -204,6 +222,7 @@ final class GA4ReportsDashboardCache
         $segments = [
             'capell-ga4-reports',
             'dashboard',
+            'g' . self::generation(),
             $type,
             $window->propertyId,
             $window->startsAt->toDateString(),

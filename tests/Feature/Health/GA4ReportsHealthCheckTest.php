@@ -135,6 +135,16 @@ it('reports an unhealthy configuration as failed rather than unverified', functi
         ->assertFailed();
 });
 
+it('prints each check with its remediation when JSON is not requested', function (): void {
+    instanceGA4ReportsSettings(enabled: true, propertyId: '', credentialsPath: '');
+
+    Artisan::call('capell:ga4-reports-doctor');
+    $output = Artisan::output();
+
+    expect($output)->not->toContain('"status"')
+        ->and(trim($output))->not->toBe('');
+});
+
 it('reports a disabled integration without claiming an API probe ran', function (): void {
     instanceGA4ReportsSettings(enabled: false, propertyId: '', credentialsPath: '');
     Http::fake();

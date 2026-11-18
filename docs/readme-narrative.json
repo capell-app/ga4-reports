@@ -1,22 +1,4 @@
 {
-    "whatThisPluginAdds": {
-        "text": "GA4 Reports synchronises Google Analytics 4 metrics into local daily, page, and sync-run records for cached admin reporting.",
-        "evidence": [
-            "capell.json",
-            "src/Models/GA4ReportsDailyMetric.php",
-            "src/Models/GA4ReportsPageMetric.php",
-            "src/Actions/SyncGA4ReportsMetricsAction.php"
-        ]
-    },
-    "surfaceOutcome": {
-        "text": "Administrators configure the property and credentials, then review overview metrics, traffic trends, top pages, setup state, and sync freshness from the admin page and widgets.",
-        "evidence": [
-            "docs/overview.admin.md",
-            "docs/screenshots.json",
-            "src/Filament/Pages/GA4ReportsPage.php",
-            "tests/Feature/Filament/GA4ReportsFilamentTest.php"
-        ]
-    },
     "whyItMatters": {
         "developers": {
             "text": "A replaceable data-client contract and focused sync and report Actions keep external API calls off the admin render path.",
@@ -25,15 +7,6 @@
                 "src/Actions/SyncGA4ReportsMetricsAction.php",
                 "src/Actions/BuildGA4ReportsOverviewAction.php",
                 "tests/Feature/Actions/GA4ReportsActionsTest.php"
-            ]
-        },
-        "teams": {
-            "text": "Content and marketing teams can read recent traffic and page performance beside their CMS work and use sync history to judge whether the snapshot is current.",
-            "evidence": [
-                "docs/admin-guide.md",
-                "src/Actions/BuildTopGA4ReportsPagesAction.php",
-                "src/Models/GA4ReportsSyncRun.php",
-                "docs/screenshots.json"
             ]
         }
     }

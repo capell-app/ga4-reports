@@ -9,12 +9,14 @@ use Capell\GA4Reports\Data\GA4ReportsDailyMetricData;
 use Capell\GA4Reports\Data\GA4ReportsPageMetricData;
 use Capell\GA4Reports\Data\GA4ReportsWindowData;
 use Capell\GA4Reports\Exceptions\GA4ReportsApiException;
+use Capell\GA4Reports\Exceptions\GA4ReportsMissingAccessTokenException;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
 use JsonException;
@@ -198,8 +200,6 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
         }
 
         $accessToken = $this->accessToken();
-
-        throw_if($accessToken === '', GA4ReportsApiException::class, 'Unable to obtain a GA4 Reports access token.');
 
         $response = Http::withToken($accessToken)
             ->acceptJson()
@@ -401,7 +401,7 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
 
         $accessToken = $response->json('access_token');
         if (! is_string($accessToken) || $accessToken === '') {
-            return '';
+            throw GA4ReportsMissingAccessTokenException::fromTokenResponse();
         }
 
         $expiresIn = $response->json('expires_in');
@@ -415,7 +415,17 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
 
     private function cachedAccessToken(string $cacheKey, int $now): ?string
     {
-        $payload = Cache::store($this->tokenCacheStore())->get($cacheKey);
+        $encrypted = Cache::store($this->tokenCacheStore())->get($cacheKey);
+
+        if (! is_string($encrypted)) {
+            return null;
+        }
+
+        try {
+            $payload = json_decode(Crypt::decryptString($encrypted), true, 2, JSON_THROW_ON_ERROR);
+        } catch (Throwable) {
+            return null;
+        }
 
         if (! is_array($payload)) {
             return null;
@@ -442,10 +452,10 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
     {
         Cache::store($this->tokenCacheStore())->put(
             $cacheKey,
-            [
+            Crypt::encryptString(json_encode([
                 'access_token' => $accessToken,
                 'expires_at' => $expiresAt,
-            ],
+            ], JSON_THROW_ON_ERROR)),
             max(60, $expiresAt - $now - 60),
         );
     }
