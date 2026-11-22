@@ -45,7 +45,7 @@ final class BuildGA4ReportsOverviewAction
             ->whereDate('metric_date', '<=', $window->endsAt->toDateString());
 
         $observedDays = (clone $query)->distinct()->count('metric_date');
-        $expectedDays = (int) $window->startsAt->diffInDays($window->endsAt) + 1;
+        $expectedDays = max(0, (int) $window->startsAt->startOfDay()->diffInDays($window->endsAt->startOfDay(), false) + 1);
         $latestRun = GA4ReportsSyncRun::query()->where('property_id', $window->propertyId)->latest('started_at')->latest('id')->first();
         $availability = $observedDays > 0
             ? ($observedDays === $expectedDays ? 'available' : 'partial')

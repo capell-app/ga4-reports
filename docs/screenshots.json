@@ -1,7 +1,8 @@
 {
     "package": "ga4-reports",
     "composerName": "capell-app/ga4-reports",
-    "generatedFor": "deployment-screenshot-runner",
+    "generatedFor": "shared-capell-screenshot-runner",
+    "provenancePolicy": "runner-only-v1",
     "requiresInstalledPackage": true,
     "outputDirectory": "packages/ga4-reports/docs/screenshots",
     "entries": [

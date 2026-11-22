@@ -59,8 +59,9 @@ final class GA4ReportsOverviewStatsFilamentWidget extends BaseWidget implements 
     {
         $window = $this->getGA4ReportsWindow();
         $overview = BuildGA4ReportsOverviewAction::run($window);
-        $previousOverview = $window instanceof GA4ReportsWindowData
-            ? BuildGA4ReportsOverviewAction::run($this->getPreviousGA4ReportsWindow($window))
+        $previousWindow = $window instanceof GA4ReportsWindowData ? $this->getPreviousGA4ReportsWindow($window) : null;
+        $previousOverview = $previousWindow instanceof GA4ReportsWindowData
+            ? BuildGA4ReportsOverviewAction::run($previousWindow)
             : new GA4ReportsOverviewData(0, 0, 0, 0, 0, 0.0, 0.0);
 
         $canCompare = $overview->hasCompleteCoverage() && $previousOverview->hasCompleteCoverage();

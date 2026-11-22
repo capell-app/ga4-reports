@@ -66,8 +66,14 @@ final class SyncGA4ReportsMetricsAction implements ShouldBeUnique
         ]);
 
         try {
-            $dailyMetrics = $client->dailyMetrics($window);
-            $pageMetrics = $client->pageMetrics($window);
+            // Fetch the period before the window as well: the dashboard compares each period with the one before it.
+            $fetchWindow = new GA4ReportsWindowData(
+                startsAt: $window->startsAt->subDays((int) $window->startsAt->diffInDays($window->endsAt) + 1),
+                endsAt: $window->endsAt,
+                propertyId: $window->propertyId,
+            );
+            $dailyMetrics = $client->dailyMetrics($fetchWindow);
+            $pageMetrics = $client->pageMetrics($fetchWindow);
 
             foreach ($dailyMetrics as $dailyMetric) {
                 PersistGA4ReportsDailyMetricAction::run($dailyMetric);

@@ -12,6 +12,9 @@ use RuntimeException;
 
 final class FakeGA4ReportsDataClient implements GA4ReportsDataClientInterface
 {
+    /** @var list<GA4ReportsWindowData> */
+    public array $requestedDailyWindows = [];
+
     /**
      * @param  list<GA4ReportsDailyMetricData>  $dailyMetrics
      * @param  list<GA4ReportsPageMetricData>  $pageMetrics
@@ -31,6 +34,8 @@ final class FakeGA4ReportsDataClient implements GA4ReportsDataClientInterface
 
     public function dailyMetrics(GA4ReportsWindowData $window): array
     {
+        $this->requestedDailyWindows[] = $window;
+
         throw_if($this->shouldFail, RuntimeException::class, $this->failureMessage);
 
         return $this->dailyMetrics;

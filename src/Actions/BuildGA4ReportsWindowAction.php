@@ -26,7 +26,12 @@ final class BuildGA4ReportsWindowAction
             return null;
         }
 
-        $endDate = $endsAt ?? Date::now()->toImmutable()->subDay()->startOfDay();
+        // GA4 data is only synced up to yesterday, so a window never runs into today or the future.
+        // Counting those days as expected would keep every comparison permanently incomplete.
+        $latestSyncedDay = Date::now()->toImmutable()->subDay()->startOfDay();
+        $endDate = $endsAt === null || $endsAt->startOfDay()->greaterThan($latestSyncedDay)
+            ? $latestSyncedDay
+            : $endsAt->startOfDay();
         $startDate = $startsAt ?? $endDate->subDays($config->syncDays - 1)->startOfDay();
 
         return new GA4ReportsWindowData(

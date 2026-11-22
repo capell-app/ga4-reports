@@ -41,8 +41,9 @@ final class GA4ReportsTrafficTrendFilamentWidget extends ChartWidget implements 
     {
         $window = $this->getGA4ReportsWindow();
         $points = BuildGA4ReportsTrendAction::run($window);
-        $previousPoints = $window instanceof GA4ReportsWindowData
-            ? BuildGA4ReportsTrendAction::run($this->getPreviousGA4ReportsWindow($window))
+        $previousWindow = $window instanceof GA4ReportsWindowData ? $this->getPreviousGA4ReportsWindow($window) : null;
+        $previousPoints = $previousWindow instanceof GA4ReportsWindowData
+            ? BuildGA4ReportsTrendAction::run($previousWindow)
             : [];
 
         return [

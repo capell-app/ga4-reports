@@ -59,6 +59,21 @@ function ga4ReportsCsvRows(string $csv): array
     return $rows;
 }
 
+it('syncs the period before the window too, so the dashboard can compare the two', function (): void {
+    Date::setTestNow(Date::create(2026, 5, 5, 12, 0, 0));
+    configureGA4ReportsSettings();
+    $client = new FakeGA4ReportsDataClient(configured: true);
+    app()->instance(GA4ReportsDataClientInterface::class, $client);
+
+    SyncGA4ReportsMetricsAction::run();
+    Date::setTestNow();
+
+    // sync_days is 2: the window is 3 and 4 May, and the comparison period is 1 and 2 May.
+    expect($client->requestedDailyWindows)->toHaveCount(1)
+        ->and($client->requestedDailyWindows[0]->startsAt->toDateString())->toBe('2026-05-01')
+        ->and($client->requestedDailyWindows[0]->endsAt->toDateString())->toBe('2026-05-04');
+});
+
 it('syncs GA4 metrics idempotently into local reporting tables', function (): void {
     Date::setTestNow(Date::create(2026, 5, 5, 12, 0, 0));
     configureGA4ReportsSettings();
@@ -247,6 +262,37 @@ it('builds overview trend and top page data from local tables only', function ()
         ->and($topPages)->toHaveCount(1)
         ->and($topPages[0]->pagePath)->toBe('/about')
         ->and($topPages[0]->screenPageViews)->toBe(35);
+});
+
+it('shows GA4 trend dates in the active locale even after the trend was cached in another language', function (): void {
+    $day = CarbonImmutable::parse('2026-03-01');
+    $window = new GA4ReportsWindowData(startsAt: $day, endsAt: $day, propertyId: '123456789');
+
+    GA4ReportsDailyMetric::query()->create([
+        'property_id' => $window->propertyId,
+        'metric_date' => $day,
+        'sessions' => 10,
+    ]);
+
+    $originalLocale = app()->getLocale();
+
+    try {
+        app()->setLocale('en');
+        $english = BuildGA4ReportsTrendAction::run($window);
+
+        app()->setLocale('de');
+        $german = BuildGA4ReportsTrendAction::run($window);
+
+        app()->setLocale('en');
+        $englishAgain = BuildGA4ReportsTrendAction::run($window);
+
+        expect($english[0]->label)->toBe('1 Mar')
+            ->and($german[0]->label)->toBe('1 Mär')
+            ->and($german[0]->sessions)->toBe(10)
+            ->and($englishAgain[0]->label)->toBe('1 Mar');
+    } finally {
+        app()->setLocale($originalLocale);
+    }
 });
 
 it('builds GA4 digest data and exports it as CSV', function (): void {

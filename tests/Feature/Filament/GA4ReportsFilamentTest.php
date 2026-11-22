@@ -101,6 +101,7 @@ it('schedules syncs at the configured cadence and prunes daily', function (): vo
             ->and($prune?->expression)->toBe('0 0 * * *');
     });
 });
+// Wednesday 6 May 2026: this week has two synced days (Monday and Tuesday), not seven.
 it('resolves registered overview stats against the dashboard default date range', function (): void {
     configureGA4ReportsFilamentSettings();
     CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-05-06 12:00:00'));
@@ -132,7 +133,7 @@ it('resolves registered overview stats against the dashboard default date range'
     $sessions = collect(CapellAdmin::getOverviewStats(false))
         ->firstWhere('key', 'ga4_reports_overview.sessions');
 
-    expect($sessions?->value)->toBe(__('capell-ga4-reports::widgets.partial_value', ['value' => '12', 'observed' => 1, 'expected' => 7]));
+    expect($sessions?->value)->toBe(__('capell-ga4-reports::widgets.partial_value', ['value' => '12', 'observed' => 1, 'expected' => 2]));
 });
 
 it('registers GA4 extension pages and settings schema metadata', function (): void {
@@ -280,26 +281,41 @@ it('distinguishes unavailable GA4 observations in overview and setup', function 
 it('preserves measured zero and gates comparisons on complete coverage of both periods', function (): void {
     $this->actingAsAdmin();
     configureGA4ReportsFilamentSettings();
-    resolve(GA4ReportsSettings::class)->sync_days = 1;
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-05-06 12:00:00'));
+
+    // Today has no synced data yet, so a window ending today is a period still in progress.
     GA4ReportsDailyMetric::query()->create([
         'property_id' => '123456789', 'metric_date' => now()->toDateString(),
         'sessions' => 0, 'total_users' => 0, 'screen_page_views' => 0, 'event_count' => 0, 'conversions' => 0,
     ]);
     $record = ga4OverviewSessionRecord(Livewire::test(GA4ReportsOverviewStatsFilamentWidget::class, ['dashboardPeriod' => 'today'])->instance());
-    expect($record['value'])->toBe('0')
+    expect($record['value'])->toBe('—')
         ->and($record['comparison'])->toBe(__('capell-ga4-reports::widgets.comparison_unavailable'));
+
+    // The default range is the 30 finished days to yesterday; the 30 days before it make the comparison.
+    foreach (range(1, 60) as $daysAgo) {
+        if ($daysAgo === 45) {
+            continue;
+        }
+
+        GA4ReportsDailyMetric::query()->create([
+            'property_id' => '123456789', 'metric_date' => now()->subDays($daysAgo)->toDateString(),
+            'sessions' => 10, 'total_users' => 5, 'screen_page_views' => 20, 'event_count' => 30, 'conversions' => 1,
+        ]);
+    }
+    $record = ga4OverviewSessionRecord(Livewire::test(GA4ReportsOverviewStatsFilamentWidget::class, ['dashboardPeriod' => 'last_30_days'])->instance());
+    expect($record['comparison'])->toBe(__('capell-ga4-reports::widgets.comparison_unavailable'));
+
     GA4ReportsDailyMetric::query()->create([
-        'property_id' => '123456789', 'metric_date' => now()->subDay()->toDateString(),
-        'sessions' => 0, 'total_users' => 0, 'screen_page_views' => 0, 'event_count' => 0, 'conversions' => 0,
+        'property_id' => '123456789', 'metric_date' => now()->subDays(45)->toDateString(),
+        'sessions' => 10, 'total_users' => 5, 'screen_page_views' => 20, 'event_count' => 30, 'conversions' => 1,
     ]);
     $window = BuildGA4ReportsWindowAction::run();
     throw_unless($window instanceof GA4ReportsWindowData, RuntimeException::class);
     GA4ReportsDashboardCache::flushForWindow($window);
-    $record = ga4OverviewSessionRecord(Livewire::test(GA4ReportsOverviewStatsFilamentWidget::class, ['dashboardPeriod' => 'today'])->instance());
-    expect($record['comparison'])->toBe(__('capell-ga4-reports::widgets.no_change'));
-    resolve(GA4ReportsSettings::class)->sync_days = 2;
-    $record = ga4OverviewSessionRecord(Livewire::test(GA4ReportsOverviewStatsFilamentWidget::class, ['dashboardPeriod' => 'this_week'])->instance());
-    expect($record['comparison'])->toBe(__('capell-ga4-reports::widgets.comparison_unavailable'));
+    $record = ga4OverviewSessionRecord(Livewire::test(GA4ReportsOverviewStatsFilamentWidget::class, ['dashboardPeriod' => 'last_30_days'])->instance());
+    expect($record['value'])->toBe('300')
+        ->and($record['comparison'])->toBe('+0.0%');
 });
 
 it('shows no data rather than a first-sync prompt when only another period has imported observations', function (): void {

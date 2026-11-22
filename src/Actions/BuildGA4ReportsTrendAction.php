@@ -47,12 +47,17 @@ final class BuildGA4ReportsTrendAction
             ->whereDate('metric_date', '<=', $window->endsAt->toDateString())
             ->oldest('metric_date')
             ->get()
-            ->map(fn (GA4ReportsDailyMetric $metric): GA4ReportsTrendPointData => new GA4ReportsTrendPointData(
-                label: $metric->metric_date->format('j M'),
-                screenPageViews: $metric->screen_page_views,
-                sessions: $metric->sessions,
-                totalUsers: $metric->total_users,
-            ))
+            ->map(function (GA4ReportsDailyMetric $metric): GA4ReportsTrendPointData {
+                $date = $metric->metric_date;
+                $date->locale(app()->getLocale());
+
+                return new GA4ReportsTrendPointData(
+                    label: $date->translatedFormat('j M'),
+                    screenPageViews: $metric->screen_page_views,
+                    sessions: $metric->sessions,
+                    totalUsers: $metric->total_users,
+                );
+            })
             ->all());
     }
 }

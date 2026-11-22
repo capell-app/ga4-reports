@@ -69,8 +69,9 @@ final class GA4ReportsTopPagesFilamentWidget extends BaseWidget implements Capel
     private function getRecords(): Collection
     {
         $window = $this->getGA4ReportsWindow();
-        $previousPages = $window instanceof GA4ReportsWindowData
-            ? collect(BuildTopGA4ReportsPagesAction::run($this->getPreviousGA4ReportsWindow($window), 100))
+        $previousWindow = $window instanceof GA4ReportsWindowData ? $this->getPreviousGA4ReportsWindow($window) : null;
+        $previousPages = $previousWindow instanceof GA4ReportsWindowData
+            ? collect(BuildTopGA4ReportsPagesAction::run($previousWindow, 100))
                 ->keyBy(fn (GA4ReportsTopPageData $page): string => $page->pagePath)
             : collect();
 

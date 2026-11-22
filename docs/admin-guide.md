@@ -63,4 +63,4 @@ This guide is for owners and operators who want to read their Google Analytics n
 | The numbers look out of date               | The latest scheduled sync has not run yet                             | Click **Sync now** to fetch fresh figures, or check the setup status panel                                                                          |
 | A metric is unfamiliar                     | The figure measures one part of visitor behaviour                     | Note what it measures before acting; for example **Engagement rate** is the share of sessions that were active                                      |
 
-Digest CSV exports include availability and observed/expected day counts. Missing overview observations use empty metric cells; measured zero remains `0`.
+The digest and its CSV export are developer actions, `BuildGA4ReportsDigestAction` and `ExportGA4ReportsDigestCsvAction`. The admin has no button or schedule for them yet. Their CSV includes availability and observed/expected day counts, empty metric cells for missing observations, and `0` for a measured zero.

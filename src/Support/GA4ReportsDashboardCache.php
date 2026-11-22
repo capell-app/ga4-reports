@@ -58,11 +58,12 @@ final class GA4ReportsDashboardCache
     public static function rememberTrend(GA4ReportsWindowData $window, Closure $callback): array
     {
         $cacheKey = self::key('trend', $window);
+        $locale = app()->getLocale();
         $store = self::store();
         $payload = $store->get($cacheKey);
 
-        if (is_array($payload)) {
-            $trend = self::trendPoints($payload);
+        if (is_array($payload) && ($payload['locale'] ?? null) === $locale) {
+            $trend = self::trendPoints($payload['points'] ?? null);
 
             if (is_array($trend)) {
                 return $trend;
@@ -75,7 +76,10 @@ final class GA4ReportsDashboardCache
 
         $trend = $callback();
 
-        $store->put($cacheKey, array_map(fn (GA4ReportsTrendPointData $point): array => $point->toArray(), $trend), self::expiresAt());
+        $store->put($cacheKey, [
+            'locale' => $locale,
+            'points' => array_map(fn (GA4ReportsTrendPointData $point): array => $point->toArray(), $trend),
+        ], self::expiresAt());
 
         return $trend;
     }

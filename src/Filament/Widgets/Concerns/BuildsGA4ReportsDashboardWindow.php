@@ -21,7 +21,12 @@ trait BuildsGA4ReportsDashboardWindow
 
     private function getPreviousGA4ReportsWindow(GA4ReportsWindowData $window): ?GA4ReportsWindowData
     {
-        $days = (int) $window->startsAt->startOfDay()->diffInDays($window->endsAt->startOfDay()) + 1;
+        $days = (int) $window->startsAt->startOfDay()->diffInDays($window->endsAt->startOfDay(), false) + 1;
+
+        if ($days < 1) {
+            return null;
+        }
+
         $previousEnd = $window->startsAt->subDay()->endOfDay();
         $previousStart = $previousEnd->subDays($days - 1)->startOfDay();
 
