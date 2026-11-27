@@ -6,6 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
+    "launchStatus": "preview",
     "description": "Show Google Analytics 4 visits, sessions and top pages on a Capell admin page and dashboard cards, refreshed daily from a read-only Google connection.",
     "product": {
         "group": "Capell Marketing & Growth",
