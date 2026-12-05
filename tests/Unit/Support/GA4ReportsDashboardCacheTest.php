@@ -5,13 +5,14 @@ declare(strict_types=1);
 use Capell\GA4Reports\Data\GA4ReportsTrendPointData;
 use Capell\GA4Reports\Data\GA4ReportsWindowData;
 use Capell\GA4Reports\Support\GA4ReportsDashboardCache;
+use Capell\GA4Reports\Tests\Concerns\UsesGa4DashboardCacheSchema;
 use Capell\GA4Reports\Tests\GA4ReportsTestCase;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\TaggableStore;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Schema;
+
+uses(UsesGa4DashboardCacheSchema::class);
 
 uses(GA4ReportsTestCase::class);
 
@@ -37,15 +38,6 @@ it('drops cached dashboards for every window when flushing an untagged store', f
         'cache.stores.file.path' => $directory,
     ]);
     Cache::forgetDriver($driver);
-
-    if ($driver === 'database' && ! Schema::hasTable('cache')) {
-        // Laravel's own cache table, as created by `php artisan make:cache-table`.
-        Schema::create('cache', function (Blueprint $table): void {
-            $table->string('key')->primary();
-            $table->mediumText('value');
-            $table->integer('expiration')->index();
-        });
-    }
 
     expect(Cache::store()->getStore())->not->toBeInstanceOf(TaggableStore::class);
 

@@ -12,6 +12,7 @@ use Capell\GA4Reports\Models\GA4ReportsSyncRun;
 use Capell\GA4Reports\Settings\GA4ReportsSettings;
 use Capell\GA4Reports\Tests\Fakes\FakeGA4ReportsDataClient;
 use Capell\GA4Reports\Tests\GA4ReportsTestCase;
+use Capell\Tests\Support\Concerns\UsesIsolatedMigrationDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
@@ -20,6 +21,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+
+// The missing-storage scenario drops reporting sync runs before running the real diagnostics.
+uses(UsesIsolatedMigrationDatabase::class);
 
 uses(GA4ReportsTestCase::class);
 
