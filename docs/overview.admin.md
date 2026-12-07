@@ -4,7 +4,7 @@ GA4 Reports copies aggregate Google Analytics 4 metrics into Capell on a schedul
 
 ## Setup requirements
 
-Run the package and settings migrations, then open **Monitoring > GA4 Reports settings**. Provide the numeric GA4 property ID without the `properties/` prefix, an absolute path to a Google service-account JSON file, the number of days to sync, and the sync cron expression. Keep the credentials file outside the settings store, readable by the application but not publicly accessible, and grant that service account read access to the selected GA4 property.
+Run the package and settings migrations, then open **Reports > GA4 Reports settings**. Provide the numeric GA4 property ID without the `properties/` prefix, an absolute path to a Google service-account JSON file, the number of days to sync, and the sync cron expression. Keep the credentials file outside the settings store, readable by the application but not publicly accessible, and grant that service account read access to the selected GA4 property.
 
 Enable reporting only after the setup-status check recognises the property and credentials file. The file must contain valid service-account JSON with `client_email` and `private_key` values. You can also change the admin page slug; update bookmarks and internal links if you do.
 
@@ -12,7 +12,7 @@ Laravel's scheduler must be running. The default cron expression is `0 2 * * *`,
 
 ## Where it appears and who can use it
 
-Open **Monitoring > GA4 Reports** for overview totals, traffic trend, top pages, setup status, last sync, and **Sync now**. Traffic, top-pages, and setup-status widgets can also be enabled on the main dashboard. The **Marketing** workspace links to GA4 Reports under **Performance**.
+Open **Reports > GA4 Reports** for overview totals, traffic trend, top pages, setup status, last sync, and **Sync now**. Traffic, top-pages, and setup-status widgets can also be enabled on the main dashboard. The **Marketing** workspace links to GA4 Reports under **Performance**.
 
 `View:GA4ReportsPage` controls access to the report page. That page permission also exposes **Sync now**, so grant it only to administrators who may make an immediate Google API request. Access to **GA4 Reports settings** follows the host application's settings permissions.
 

@@ -39,7 +39,7 @@ This guide is for owners and operators who want to read their Google Analytics n
 
 ### How to choose how much data and how often it syncs
 
-1. Go to **Settings > GA4 Reports**.
+1. Go to **System > GA4 Reports**.
 2. Set the **Sync window** to control how many days of data the reports cover.
 3. Set the **Sync schedule** to the cron expression that controls how often the figures refresh from Google Analytics. The default refreshes once a day in the early morning; ask your developer for help if you do not work with cron schedules.
 4. If you want the reports page to live at a different address, change the **Admin page slug**.
@@ -54,13 +54,13 @@ This guide is for owners and operators who want to read their Google Analytics n
 
 ## Troubleshooting
 
-| What you see                               | What it means                                                         | What to do                                                                                                                                          |
-| ------------------------------------------ | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No numbers appear on the reports page      | GA4 Reports is not connected yet                                      | Turn on **Enable GA4 Reports reporting** and fill in the **GA4 property ID** and **Service account credentials path** in **Settings > GA4 Reports** |
-| The setup status shows a **Last error**    | The last sync to Google Analytics did not work                        | Read the **Last error** text, then check the credentials path and property ID with your developer                                                   |
-| **Last sync** shows **Never**              | No sync has run since the connection was set up                       | Click **Sync now**, or wait for the next scheduled sync                                                                                             |
-| A message says the sync is already running | A sync started by the schedule or another person is still in progress | Wait for it to finish, then check the **Last sync** time                                                                                            |
-| The numbers look out of date               | The latest scheduled sync has not run yet                             | Click **Sync now** to fetch fresh figures, or check the setup status panel                                                                          |
-| A metric is unfamiliar                     | The figure measures one part of visitor behaviour                     | Note what it measures before acting; for example **Engagement rate** is the share of sessions that were active                                      |
+| What you see                               | What it means                                                         | What to do                                                                                                                                        |
+| ------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No numbers appear on the reports page      | GA4 Reports is not connected yet                                      | Turn on **Enable GA4 Reports reporting** and fill in the **GA4 property ID** and **Service account credentials path** in **System > GA4 Reports** |
+| The setup status shows a **Last error**    | The last sync to Google Analytics did not work                        | Read the **Last error** text, then check the credentials path and property ID with your developer                                                 |
+| **Last sync** shows **Never**              | No sync has run since the connection was set up                       | Click **Sync now**, or wait for the next scheduled sync                                                                                           |
+| A message says the sync is already running | A sync started by the schedule or another person is still in progress | Wait for it to finish, then check the **Last sync** time                                                                                          |
+| The numbers look out of date               | The latest scheduled sync has not run yet                             | Click **Sync now** to fetch fresh figures, or check the setup status panel                                                                        |
+| A metric is unfamiliar                     | The figure measures one part of visitor behaviour                     | Note what it measures before acting; for example **Engagement rate** is the share of sessions that were active                                    |
 
 The digest and its CSV export are developer actions, `BuildGA4ReportsDigestAction` and `ExportGA4ReportsDigestCsvAction`. The admin has no button or schedule for them yet. Their CSV includes availability and observed/expected day counts, empty metric cells for missing observations, and `0` for a measured zero.

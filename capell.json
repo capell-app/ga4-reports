@@ -32,6 +32,7 @@
     "contributes": [
         {
             "type": "admin-page",
+            "label": "GA4 Reports",
             "class": "Capell\\GA4Reports\\Manifest\\GA4ReportsAdminPageContribution",
             "pageClass": "Capell\\GA4Reports\\Filament\\Pages\\GA4ReportsPage",
             "labelKey": "capell-ga4-reports::widgets.ga4_reports",
@@ -122,6 +123,9 @@
             "checkClass": "Capell\\GA4Reports\\Health\\Ga4ReportsHealthCheck"
         }
     ],
+    "uninstall": {
+        "dataBehaviour": "keeps"
+    },
     "database": {
         "migrations": true,
         "settings": true,

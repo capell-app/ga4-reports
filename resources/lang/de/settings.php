@@ -11,6 +11,7 @@ return [
     'credentials_path_not_service_account' => 'Die Zugangsdatei des Dienstkontos muss die Werte client_email und private_key enthalten.',
     'credentials_path_valid' => 'Lesbare Dienstkonto-JSON-Datei',
     'enabled' => 'GA4-Reports-Berichte aktivieren',
+    'enabled_helper' => 'Schaltet GA4 Reports ein oder aus.',
     'fieldset' => 'GA4 Reports',
     'property_id' => 'GA4-Property-ID',
     'property_id_helper' => 'Verwenden Sie die numerische GA4-Property-ID ohne das Präfix properties/.',

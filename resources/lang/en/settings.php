@@ -11,6 +11,7 @@ return [
     'credentials_path_not_service_account' => 'The service-account credentials file must contain client_email and private_key values.',
     'credentials_path_valid' => 'Readable service-account JSON',
     'enabled' => 'Enable GA4 Reports reporting',
+    'enabled_helper' => 'Turns GA4 Reports on or off.',
     'fieldset' => 'GA4 Reports',
     'property_id' => 'GA4 property ID',
     'property_id_helper' => 'Use the numeric GA4 property ID without the properties/ prefix.',
