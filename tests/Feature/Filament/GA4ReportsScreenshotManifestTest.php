@@ -33,7 +33,7 @@ it('can scroll the screenshot footer placeholder before waiting for its lazy tab
     $document = HTMLDocument::createFromString('<!DOCTYPE html><html><body>' . $html . '</body></html>');
     $placeholders = $document->querySelectorAll($selector);
 
-    expect($html)->toContain('x-intersect')->not->toContain('fi-wi-table', 'Top GA4 pages')
+    expect($html)->toContain('x-intersect')->not->toContain('fi-wi-table')->not->toContain('Top GA4 pages')
         ->and($placeholders->length)->toBe(1)
         ->and($selector)->toBe('[wire\\:snapshot*="g-a4-reports-top-pages-table-filament-widget"]')
         ->and($waitFor)->toBe('.fi-wi-table:has-text("Top GA4 pages") >> nth=1');

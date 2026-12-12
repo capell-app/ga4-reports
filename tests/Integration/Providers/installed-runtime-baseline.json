@@ -5,7 +5,7 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "4e8eaae89410b50df5f6c1be224c53ba707be7b9",
+                "commit": "31b38f03c8098006662103088e59a88615e6ceba",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "3580865cd4ce9864473e061f2cf2837a67b0380071f3124e3e2a0ca923c9be0d",
                     "Providers/GA4ReportsServiceProvider.php": "315c7de52546c1f99b924ee218d924f03725f695f265db45f8e57a9365eb6c73",
@@ -438,6 +438,7 @@
                                         "Capell\\GA4Reports\\Providers\\AdminServiceProvider():string bound=Capell\\GA4Reports\\Providers\\AdminServiceProvider source=000791ea318519f585a1be26b784a98a",
                                         []
                                     ],
+                                    "section": null,
                                     "settingsDescription": null,
                                     "settingsKey": null,
                                     "settingsLabel": [
@@ -471,6 +472,7 @@
                                         "Capell\\GA4Reports\\Providers\\AdminServiceProvider():string bound=Capell\\GA4Reports\\Providers\\AdminServiceProvider source=31593636089afd604f3e7f36eb5d35ec",
                                         []
                                     ],
+                                    "section": null,
                                     "settingsDescription": null,
                                     "settingsKey": "ga4_reports_overview",
                                     "settingsLabel": [
@@ -504,6 +506,7 @@
                                         "Capell\\GA4Reports\\Providers\\AdminServiceProvider():string bound=Capell\\GA4Reports\\Providers\\AdminServiceProvider source=45fd00726aea83c2ae870ae99b15e4d7",
                                         []
                                     ],
+                                    "section": null,
                                     "settingsDescription": null,
                                     "settingsKey": "ga4_reports_overview",
                                     "settingsLabel": [

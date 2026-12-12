@@ -23,7 +23,7 @@ final class GA4ReportsTopPagesFilamentWidget extends BaseWidget implements Capel
     use GatedByRoleAndSettings;
 
     /** @var list<string> */
-    protected static array $rolesConfigKeys = ['admin', 'super_admin'];
+    protected static array $rolesConfigKeys = ['administrator', 'super_admin'];
 
     protected static string $settingsKey = 'ga4_reports_top_pages';
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Capell\Admin\Contracts\DashboardSettingsContributor;
 use Capell\Admin\Enums\DashboardEnum;
+use Capell\Admin\Enums\DashboardWidgetSectionEnum;
 use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Support\Extensions\ExtensionManagementSurfaceRegistry;
@@ -62,7 +63,9 @@ it('exposes GA4 dashboard settings keys with translated labels', function (): vo
     foreach ($entries as $entry) {
         expect($entry['label'])->toBeString()->not->toBe('')
             ->and(str_contains($entry['label'], 'capell-ga4-reports::'))->toBeFalse()
-            ->and($entry['group'])->toBeString()->not->toBe('');
+            ->and($entry['group'])->toBeString()->not->toBe('')
+            // Dashboard settings list analytics widgets under Marketing, not Content.
+            ->and($entry['section'] ?? null)->toBe(DashboardWidgetSectionEnum::Marketing);
     }
 });
 
