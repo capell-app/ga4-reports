@@ -10,7 +10,7 @@
     "description": "Show Google Analytics 4 visits, sessions and top pages on a Capell admin page and dashboard cards, refreshed daily from a read-only Google connection.",
     "product": {
         "group": "Capell Marketing & Growth",
-        "tier": "premium",
+        "tier": "free",
         "bundle": "marketing-growth"
     },
     "namespace": "Capell\\GA4Reports",
@@ -218,10 +218,10 @@
         }
     ],
     "commercial": {
-        "proposedLicense": "paid",
+        "proposedLicense": "free",
         "requestedCertification": "first-party",
-        "supportPolicy": "priority",
-        "privateDocsRequested": true
+        "supportPolicy": "capell-first-party",
+        "privateDocsRequested": false
     },
     "marketplace": {
         "summary": "Recent visits, sessions and most-viewed pages from Google Analytics 4, shown in your Capell admin.",

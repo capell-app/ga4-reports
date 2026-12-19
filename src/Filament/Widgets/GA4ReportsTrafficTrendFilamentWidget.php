@@ -26,7 +26,7 @@ final class GA4ReportsTrafficTrendFilamentWidget extends ChartWidget implements 
     protected static string $settingsKey = 'ga4_reports_traffic_trend';
 
     /** @var int|string|array<string, int|null> */
-    protected int|string|array $columnSpan = ['md' => 2];
+    protected int|string|array $columnSpan = ['lg' => 2];
 
     protected static ?int $sort = 22;
 

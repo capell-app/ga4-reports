@@ -28,7 +28,7 @@ final class GA4ReportsTopPagesFilamentWidget extends BaseWidget implements Capel
     protected static string $settingsKey = 'ga4_reports_top_pages';
 
     /** @var int|string|array<string, int|null> */
-    protected int|string|array $columnSpan = ['md' => 2];
+    protected int|string|array $columnSpan = ['lg' => 2];
 
     protected static ?int $sort = 23;
 

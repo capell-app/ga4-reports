@@ -9,7 +9,7 @@ Developer reference for `capell-app/ga4-reports`. Start with the [README](../REA
 GA4 Reports is an **Available** Capell package in the **Capell Marketing & Growth** product group. It ships as `capell-app/ga4-reports` and extends these surfaces: admin, console.
 
 - Status: Available
-- Tier: paid
+- Tier: free
 - Bundle: marketing-growth
 - Composer package: `capell-app/ga4-reports`
 - Namespace: `Capell\GA4Reports`

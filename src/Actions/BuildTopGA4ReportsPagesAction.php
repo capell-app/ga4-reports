@@ -62,10 +62,10 @@ final class BuildTopGA4ReportsPagesAction
             ->map(fn (GA4ReportsPageMetric $metric): GA4ReportsTopPageData => new GA4ReportsTopPageData(
                 pagePath: $metric->page_path,
                 pageTitle: is_string($metric->page_title) ? $metric->page_title : null,
-                screenPageViews: $metric->screen_page_views,
-                sessions: $metric->sessions,
-                totalUsers: $metric->total_users,
-                conversions: $metric->conversions,
+                screenPageViews: (int) $metric->screen_page_views,
+                sessions: (int) $metric->sessions,
+                totalUsers: (int) $metric->total_users,
+                conversions: (int) $metric->conversions,
             ))
             ->all());
     }
