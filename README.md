@@ -12,7 +12,7 @@ The figures are a copy of finished days up to yesterday, refreshed overnight by 
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/ga4-reports).
 - **Licence:** Published under MIT in `composer.json`.
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.92`, `capell-app/core ^1.0.92`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`, `spatie/laravel-package-tools ^1.14.1`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.100`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`, `spatie/laravel-package-tools ^1.14.1`.
 - **Install:** `composer require capell-app/ga4-reports`.
 
 ## Quick Start
@@ -32,7 +32,7 @@ A replaceable data-client contract and focused sync and report Actions keep exte
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.92`, `capell-app/core ^1.0.92`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.100`.
 - Run migrations before opening package resources or public routes.
 - Keep the host Laravel scheduler running so package-registered schedules can execute: `capell:ga4-reports-prune (daily; package registered)`, `capell:ga4-reports-sync (package registered)`.
 - Custom write integrations must preserve invalidation for `ga4-reports` cache tags.
@@ -54,7 +54,7 @@ A replaceable data-client contract and focused sync and report Actions keep exte
 - Required packages: `capell-app/admin`, `capell-app/core`.
 - Admin navigation: declares `admin-page: GA4ReportsAdminPageContribution`; each Filament page or resource controls its own navigation visibility.
 - Admin/editor extensions: `dashboard-widget: GA4ReportsDashboardFilamentWidgetsContribution`, `overview-stat: GA4ReportsOverviewStatsContribution`.
-- Permissions: `View:GA4ReportsPage`; Shield-generated page permissions for `Capell\GA4Reports\Filament\Pages\GA4ReportsPage` (names and grants depend on host Shield configuration).
+- Permissions: `View:GA4ReportsPage`.
 - Public routes: none declared.
 - Database changes: package migrations are declared.
 - Config: `config/capell-ga4-reports.php`.

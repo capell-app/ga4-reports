@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Capell\GA4Reports\Filament\Pages;
 
 use BackedEnum;
-use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Capell\Admin\Enums\NavigationGroupEnum;
+use Capell\Admin\Filament\Concerns\HasCapellPageShield;
 use Capell\GA4Reports\Actions\ResolveGA4ReportsConfigAction;
 use Capell\GA4Reports\Actions\SyncGA4ReportsMetricsAction;
 use Capell\GA4Reports\Filament\Widgets\GA4ReportsOverviewStatsFilamentWidget;
@@ -23,7 +23,7 @@ use Override;
 
 final class GA4ReportsPage extends Page
 {
-    use HasPageShield;
+    use HasCapellPageShield;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBarSquare;
 

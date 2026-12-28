@@ -5,7 +5,7 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "31b38f03c8098006662103088e59a88615e6ceba",
+                "commit": "c7152ac117e18140965a9896dcdfb5d1ff923b64",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "3580865cd4ce9864473e061f2cf2837a67b0380071f3124e3e2a0ca923c9be0d",
                     "Providers/GA4ReportsServiceProvider.php": "315c7de52546c1f99b924ee218d924f03725f695f265db45f8e57a9365eb6c73",
@@ -394,11 +394,6 @@
                                     }
                                 ]
                             }
-                        }
-                    },
-                    "Capell\\Admin\\Support\\CapellAdminManager": {
-                        "suppressedExtensionPageNavigation": {
-                            "Capell\\GA4Reports\\Filament\\Pages\\GA4ReportsPage": true
                         }
                     },
                     "Capell\\Admin\\Support\\Dashboard\\DashboardFilamentWidgetRegistry": {
