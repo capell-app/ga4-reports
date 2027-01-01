@@ -111,6 +111,14 @@
             ]
         },
         {
+            "type": "admin-page",
+            "label": "GA4 Reports settings",
+            "class": "Capell\\GA4Reports\\Manifest\\GA4ReportsSettingsPageContribution",
+            "pageClass": "Capell\\GA4Reports\\Filament\\Pages\\GA4ReportsSettingsPage",
+            "labelKey": "capell-ga4-reports::settings.title",
+            "settingsGroup": "ga4_reports"
+        },
+        {
             "type": "setting",
             "class": "Capell\\GA4Reports\\Manifest\\GA4ReportsSettingsContribution",
             "settingsClass": "Capell\\GA4Reports\\Settings\\GA4ReportsSettings",
@@ -161,7 +169,8 @@
             "hashedTokenFields": [],
             "redactedOutputClasses": [
                 "Capell\\GA4Reports\\Actions\\RedactGA4ReportsSyncErrorMessageAction",
-                "Capell\\GA4Reports\\Actions\\SyncGA4ReportsMetricsAction"
+                "Capell\\GA4Reports\\Actions\\SyncGA4ReportsMetricsAction",
+                "Capell\\GA4Reports\\Support\\Insights\\ServiceAccountKey"
             ],
             "plaintextJustifications": []
         },
@@ -175,6 +184,7 @@
             "requiresTimeouts": true,
             "requiresSecretRedaction": true,
             "clients": [
+                "Capell\\GA4Reports\\Enums\\GA4ReportsProblem",
                 "Capell\\GA4Reports\\Support\\Insights\\GA4ReportsDataClient"
             ]
         },
@@ -235,7 +245,7 @@
             },
             {
                 "question": "What do I need in place before it shows any figures?",
-                "answer": "A Google Analytics 4 property collecting your site's data, and a key file for a Google service account with read access. Your developer or host saves the file on the server and you enter its path in settings. Refreshing needs background jobs running."
+                "answer": "A Google Analytics 4 property collecting your site's data, and a key file for a Google service account with read access. The settings say where in Google to get it. You choose the file or paste its text, and a button checks that Google answers. Refreshing needs background jobs running."
             },
             {
                 "question": "Who can open the GA4 Reports page?",
@@ -247,6 +257,11 @@
             }
         ],
         "screenshots": [
+            {
+                "path": "docs/screenshots/ga4-reports-close-up.webp",
+                "alt": "GA4 Reports overview with views, sessions and users beside the change from the previous period.",
+                "caption": "The main Google Analytics numbers sit in your dashboard with the change since last time."
+            },
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",
                 "alt": "Marketplace card titled GA4 Reports with a bar chart of daily traffic and summary figures beside a three-step diagram",
@@ -265,7 +280,7 @@
             {
                 "path": "docs/screenshots/ga4-reports-settings.png",
                 "alt": "GA4 Reports settings panel with a reporting switch, property ID, credentials path, days to import, schedule and page address",
-                "caption": "Enter your property and key file path here, then switch reporting on."
+                "caption": "Enter the key from Google and your property, then switch reporting on."
             }
         ],
         "categories": ["admin", "console", "growth"]

@@ -144,6 +144,37 @@ it('rejects credentials with an unsupported token endpoint before sending a requ
     Http::assertNothingSent();
 });
 
+it('counts a day without visits as nothing, so a small site can compare two periods', function (): void {
+    $credentialsPath = createGA4ReportsCredentialsFile();
+    $dayRow = static function (string $day): array {
+        $row = createGA4ReportsDailyReportRow();
+        $row['dimensionValues'][0]['value'] = $day;
+
+        return $row;
+    };
+
+    Http::fake([
+        'https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'test-token'], 200),
+        'https://analyticsdata.googleapis.com/*' => Http::response(['rows' => [$dayRow('20260504'), $dayRow('20260501')]], 200),
+    ]);
+
+    $metrics = collect(new GA4ReportsDataClient([
+        'enabled' => true,
+        'property_id' => '123456789',
+        'credentials_path' => $credentialsPath,
+    ])->dailyMetrics(new GA4ReportsWindowData(
+        startsAt: CarbonImmutable::parse('2026-04-28'),
+        endsAt: CarbonImmutable::parse('2026-05-05'),
+        propertyId: '123456789',
+    )));
+
+    unlink($credentialsPath);
+
+    // Days before the first and after the last answer stay missing: Google may still be counting them.
+    expect($metrics->map(static fn ($metric): string => $metric->metricDate->toDateString() . ' ' . $metric->sessions)->all())
+        ->toBe(['2026-05-01 20', '2026-05-02 0', '2026-05-03 0', '2026-05-04 20']);
+});
+
 it('disables redirect following on the GA4 token request', function (): void {
     $credentialsPath = createGA4ReportsCredentialsFile();
     $options = [];
@@ -235,6 +266,54 @@ it('maps GA4 daily and page report rows into data objects', function (): void {
         ->and($pageMetrics[0]->pageTitle)->toBe('About')
         ->and($pageMetrics[0]->screenPageViews)->toBe(30)
         ->and($pageMetrics[0]->conversions)->toBe(2);
+});
+
+it('counts every view of a page that had two titles on one day, or an address with tracking words', function (): void {
+    $credentialsPath = createGA4ReportsCredentialsFile();
+    $requestedDimensions = [];
+    $row = static fn (string $path, string $title, int $views): array => [
+        'dimensionValues' => [['value' => '20260504'], ['value' => $path], ['value' => $title]],
+        'metricValues' => [['value' => '1'], ['value' => '1'], ['value' => (string) $views], ['value' => '1'], ['value' => '0']],
+    ];
+
+    Http::fake([
+        'https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'test-token'], 200),
+        'https://analyticsdata.googleapis.com/*' => function (Request $request) use (&$requestedDimensions, $row): PromiseInterface {
+            $requestedDimensions = array_column((array) $request->data()['dimensions'], 'name');
+
+            return Http::response(['rows' => [
+                $row('/pricing', 'Pricing', 500),
+                $row('/' . str_repeat('a', 900), str_repeat('t', 300), 40),
+                $row('/pricing', 'Prices', 3),
+                $row('/Pricing', 'Pricing', 2),
+            ]], 200);
+        },
+    ]);
+
+    $pages = collect(new GA4ReportsDataClient([
+        'enabled' => true,
+        'property_id' => '123456789',
+        'credentials_path' => $credentialsPath,
+    ])->pageMetrics(new GA4ReportsWindowData(
+        startsAt: CarbonImmutable::parse('2026-05-04'),
+        endsAt: CarbonImmutable::parse('2026-05-04'),
+        propertyId: '123456789',
+    )));
+
+    unlink($credentialsPath);
+
+    $pricing = $pages->where('pagePath', '/pricing');
+    $long = $pages->firstWhere('screenPageViews', 40);
+
+    expect($pages)->toHaveCount(2)
+        ->and($pricing)->toHaveCount(1)
+        ->and($pricing->first()?->screenPageViews)->toBe(505)
+        ->and($pricing->first()?->pageTitle)->toBe('Pricing')
+        // One address or title too long for the table would fail the whole sync on MySQL and PostgreSQL.
+        ->and(mb_strlen((string) $long?->pagePath))->toBeLessThanOrEqual(512)
+        ->and(mb_strlen((string) $long?->pageTitle))->toBeLessThanOrEqual(255)
+        // With the query string, each advertisement click would be a page of its own.
+        ->and($requestedDimensions)->not->toContain('pagePathPlusQueryString');
 });
 
 it('retries transient token requests before syncing metrics', function (): void {
@@ -395,9 +474,11 @@ it('stores the cached access token encrypted', function (): void {
         propertyId: '123456789',
     ));
 
+    $privateKey = data_get(json_decode((string) file_get_contents($credentialsPath), true), 'private_key');
+    throw_unless(is_string($privateKey), RuntimeException::class, 'Expected a private key in the test file.');
     unlink($credentialsPath);
 
-    $cacheKey = 'capell-ga4-reports:access-token:' . hash('sha256', 'ga4-reports@example.iam.gserviceaccount.com|https://oauth2.googleapis.com/token|https://www.googleapis.com/auth/analytics.readonly');
+    $cacheKey = 'capell-ga4-reports:access-token:' . hash('sha256', 'ga4-reports@example.iam.gserviceaccount.com|' . hash('sha256', $privateKey) . '|https://oauth2.googleapis.com/token|https://www.googleapis.com/auth/analytics.readonly');
     $stored = Cache::get($cacheKey);
 
     throw_unless(is_string($stored), RuntimeException::class, 'Expected an encrypted token string in the cache.');
@@ -520,6 +601,7 @@ it('orders and paginates GA4 page report rows', function (): void {
     unlink($credentialsPath);
 
     expect($metrics)->toHaveCount(251)
+        ->and($client->pageMetricsWereCut())->toBeFalse()
         ->and($insightsPayloads)->toHaveCount(2)
         ->and($insightsPayloads[0]['limit'])->toBe(250)
         ->and($insightsPayloads[0]['offset'])->toBe(0)
@@ -527,4 +609,21 @@ it('orders and paginates GA4 page report rows', function (): void {
         ->and($insightsPayloads[0]['orderBys'][0]['desc'])->toBeTrue()
         ->and($insightsPayloads[1]['offset'])->toBe(250)
         ->and($timeouts)->toBe([14, 14, 14]);
+});
+
+it('says when Google has more page rows than it fetches', function (): void {
+    // Bug caught: the sync took a cut answer for the whole period and deleted the quiet pages.
+    $credentialsPath = createGA4ReportsCredentialsFile();
+    $page = array_map(createGA4ReportsPageReportRow(...), range(1, 250));
+
+    Http::fake(static fn (Request $request) => $request->url() === 'https://oauth2.googleapis.com/token'
+        ? Http::response(['access_token' => 'test-token'])
+        : Http::response(['rows' => $page]));
+
+    $client = new GA4ReportsDataClient(['enabled' => true, 'property_id' => '123456789', 'credentials_path' => $credentialsPath]);
+    $day = CarbonImmutable::parse('2026-05-04');
+    $client->pageMetrics(new GA4ReportsWindowData(startsAt: $day, endsAt: $day, propertyId: '123456789'));
+    unlink($credentialsPath);
+
+    expect($client->pageMetricsWereCut())->toBeTrue();
 });

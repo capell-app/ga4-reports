@@ -10,12 +10,13 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Validator;
 use Livewire\Component as LivewireComponent;
 use PHPUnit\Framework\Assert;
 
 uses(GA4ReportsTestCase::class);
 
-it('adds translated helper text to sync window and admin route settings', function (): void {
+it('adds translated helper text to the sync window setting', function (): void {
     $livewire = new class extends LivewireComponent implements HasSchemas
     {
         use InteractsWithSchemas;
@@ -31,7 +32,6 @@ it('adds translated helper text to sync window and admin route settings', functi
 
     $helperTranslations = [
         'sync_days' => __('capell-ga4-reports::settings.sync_days_helper'),
-        'route_slug' => __('capell-ga4-reports::settings.route_slug_helper'),
     ];
 
     foreach ($helperTranslations as $field => $translation) {
@@ -49,6 +49,47 @@ it('adds translated helper text to sync window and admin route settings', functi
         expect(ga4ReportsHelperText($component))->toBe($translation);
     }
 });
+
+it('lets an owner save the connection, and refuses an entry that breaks the sync or the schedule of the site', function (array $entry, bool $accepted): void {
+    $livewire = new class extends LivewireComponent implements HasSchemas
+    {
+        use InteractsWithSchemas;
+    };
+    $schema = Schema::make($livewire);
+    $schema->components(GA4ReportsSettingsSchema::make($schema));
+
+    $keyFile = tempnam(sys_get_temp_dir(), 'ga4-key');
+    file_put_contents($keyFile, '{"client_email":"a@example.test","private_key":"PRIVATE"}');
+
+    $rules = [];
+    foreach (flattenGA4ReportsSettingsComponents(array_values(array_filter(
+        $schema->getComponents(),
+        static fn (mixed $component): bool => $component instanceof Component,
+    ))) as $component) {
+        if ($component instanceof TextInput) {
+            $rules[$component->getName()] = $component->getValidationRules();
+        }
+    }
+
+    $entries = [
+        'property_id' => '123456789',
+        'credentials_path' => $keyFile,
+        'sync_days' => 30,
+        'sync_cron' => '0 2 * * *',
+        ...$entry,
+    ];
+
+    try {
+        expect(Validator::make($entries, $rules)->passes())->toBe($accepted);
+    } finally {
+        unlink($keyFile);
+    }
+})->with([
+    'a complete connection' => [[], true],
+    'a key file that is not there' => [['credentials_path' => '/no/such/key.json'], false],
+    'the measurement ID in place of the property ID' => [['property_id' => 'G-AB12CD34'], false],
+    'a schedule in words' => [['sync_cron' => 'every night'], false],
+]);
 
 function ga4ReportsHelperText(Component $component): string
 {

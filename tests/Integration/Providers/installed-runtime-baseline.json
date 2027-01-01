@@ -5,10 +5,10 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "c7152ac117e18140965a9896dcdfb5d1ff923b64",
+                "commit": "cc05f5e0658ac4513e3e86ac86b92325b8d56832",
                 "providers": {
-                    "Providers/AdminServiceProvider.php": "3580865cd4ce9864473e061f2cf2837a67b0380071f3124e3e2a0ca923c9be0d",
-                    "Providers/GA4ReportsServiceProvider.php": "315c7de52546c1f99b924ee218d924f03725f695f265db45f8e57a9365eb6c73",
+                    "Providers/AdminServiceProvider.php": "aa6fb20cbe61ad073f9cf3f025932079b85a5fdf72bfa94be8c06ce0b4765518",
+                    "Providers/GA4ReportsServiceProvider.php": "59312b3727702fc4ad991fab05660cb6ad1e3cd7cc7a519c670b22b65a879f36",
                     "Providers/MigrationMetadataServiceProvider.php": "83e08a8b79582926fe3a29b5767e5466411d931d3bee98fc738ca1ffbc38d071"
                 },
                 "configure": null
@@ -30,13 +30,25 @@
                             "tag": null,
                             "type": "page"
                         }
+                    ],
+                    [
+                        "Capell\\Admin\\Data\\AdminSurfaceContributionData",
+                        {
+                            "class": "Capell\\GA4Reports\\Filament\\Pages\\GA4ReportsSettingsPage",
+                            "group": null,
+                            "key": "Capell\\GA4Reports\\Filament\\Pages\\GA4ReportsSettingsPage",
+                            "name": "default",
+                            "position": null,
+                            "tag": null,
+                            "type": "page"
+                        }
                     ]
                 ],
                 "bindings": {
                     "Capell\\GA4Reports\\Contracts\\GA4ReportsDataClientInterface": {
                         "concrete": [
                             "<package>/src/Providers/GA4ReportsServiceProvider.php",
-                            "Capell\\GA4Reports\\Providers\\GA4ReportsServiceProvider():Capell\\GA4Reports\\Contracts\\GA4ReportsDataClientInterface bound=Capell\\GA4Reports\\Providers\\GA4ReportsServiceProvider source=b32cd4432f479caa32209c20da0424e9",
+                            "Capell\\GA4Reports\\Providers\\GA4ReportsServiceProvider():Capell\\GA4Reports\\Contracts\\GA4ReportsDataClientInterface bound=Capell\\GA4Reports\\Providers\\GA4ReportsServiceProvider source=9384a5ae184c70e1acbf503450f64ce8",
                             []
                         ],
                         "shared": true
@@ -225,8 +237,8 @@
                     ],
                     [
                         "admin-page",
-                        "extension-management-surface:capell-app/ga4-reports:settings:ga4_reports",
-                        "Capell\\Admin\\Data\\Extensions\\ExtensionManagementSurfaceData",
+                        "Capell\\GA4Reports\\Filament\\Pages\\GA4ReportsSettingsPage",
+                        "Capell\\GA4Reports\\Filament\\Pages\\GA4ReportsSettingsPage",
                         "Capell\\Admin\\Support\\CapellAdminManager",
                         "admin",
                         "context"
@@ -304,8 +316,8 @@
                         ],
                         [
                             "admin-page",
-                            "extension-management-surface:capell-app/ga4-reports:settings:ga4_reports",
-                            "Capell\\Admin\\Data\\Extensions\\ExtensionManagementSurfaceData"
+                            "Capell\\GA4Reports\\Filament\\Pages\\GA4ReportsSettingsPage",
+                            "Capell\\GA4Reports\\Filament\\Pages\\GA4ReportsSettingsPage"
                         ]
                     ],
                     "dashboard-widget": [
@@ -387,6 +399,18 @@
                                         "class": "Capell\\GA4Reports\\Filament\\Pages\\GA4ReportsPage",
                                         "group": null,
                                         "key": "Capell\\GA4Reports\\Filament\\Pages\\GA4ReportsPage",
+                                        "name": "default",
+                                        "position": null,
+                                        "tag": null,
+                                        "type": "page"
+                                    }
+                                ],
+                                "Capell\\GA4Reports\\Filament\\Pages\\GA4ReportsSettingsPage": [
+                                    "Capell\\Admin\\Data\\AdminSurfaceContributionData",
+                                    {
+                                        "class": "Capell\\GA4Reports\\Filament\\Pages\\GA4ReportsSettingsPage",
+                                        "group": null,
+                                        "key": "Capell\\GA4Reports\\Filament\\Pages\\GA4ReportsSettingsPage",
                                         "name": "default",
                                         "position": null,
                                         "tag": null,
@@ -520,22 +544,6 @@
                             ]
                         }
                     },
-                    "Capell\\Admin\\Support\\Extensions\\ExtensionManagementSurfaceRegistry": {
-                        "surfaces": {
-                            "capell-app/ga4-reports": [
-                                [
-                                    "Capell\\Admin\\Data\\Extensions\\ExtensionManagementSurfaceData",
-                                    {
-                                        "icon": "heroicon-o-chart-bar-square",
-                                        "label": "capell-ga4-reports::settings.title",
-                                        "packageName": "capell-app/ga4-reports",
-                                        "settingsGroup": "ga4_reports",
-                                        "type": "settings"
-                                    }
-                                ]
-                            ]
-                        }
-                    },
                     "Capell\\Admin\\Support\\Extensions\\ExtensionPageRegistry": {
                         "pages": {
                             "capell-app/ga4-reports": [
@@ -650,7 +658,7 @@
                     "Capell\\GA4Reports\\Contracts\\GA4ReportsDataClientInterface": {
                         "concrete": [
                             "<package>/src/Providers/GA4ReportsServiceProvider.php",
-                            "Capell\\GA4Reports\\Providers\\GA4ReportsServiceProvider():Capell\\GA4Reports\\Contracts\\GA4ReportsDataClientInterface bound=Capell\\GA4Reports\\Providers\\GA4ReportsServiceProvider source=b32cd4432f479caa32209c20da0424e9",
+                            "Capell\\GA4Reports\\Providers\\GA4ReportsServiceProvider():Capell\\GA4Reports\\Contracts\\GA4ReportsDataClientInterface bound=Capell\\GA4Reports\\Providers\\GA4ReportsServiceProvider source=9384a5ae184c70e1acbf503450f64ce8",
                             []
                         ],
                         "shared": true

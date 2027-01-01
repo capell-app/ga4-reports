@@ -51,7 +51,7 @@ final class BuildGA4ReportsOverviewAction
             ? ($observedDays === $expectedDays ? 'available' : 'partial')
             : ($latestRun === null
                 ? (GA4ReportsDailyMetric::query()->where('property_id', $window->propertyId)->exists() ? 'empty' : 'never_synced')
-                : ($latestRun->status === 'failed' ? 'failed' : 'empty'));
+                : ($latestRun->status === 'failed' ? 'failed' : ($expectedDays === 0 ? 'pending' : 'empty')));
 
         $sessions = (int) (clone $query)->sum('sessions');
         $engagedSessions = (int) (clone $query)->sum('engaged_sessions');

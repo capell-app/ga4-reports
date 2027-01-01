@@ -10,6 +10,7 @@ use Capell\GA4Reports\Actions\BuildGA4ReportsOverviewAction;
 use Capell\GA4Reports\Data\GA4ReportsOverviewData;
 use Capell\GA4Reports\Data\GA4ReportsWindowData;
 use Capell\GA4Reports\Filament\Widgets\Concerns\BuildsGA4ReportsDashboardWindow;
+use Capell\GA4Reports\Support\SignedNumber;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
@@ -132,14 +133,14 @@ final class GA4ReportsOverviewStatsFilamentWidget extends BaseWidget implements 
 
         $change = (($current - $previous) / $previous) * 100;
 
-        return sprintf('%+0.1f%%', $change);
+        return SignedNumber::format($change) . '%';
     }
 
     private function formatPercentagePointDelta(float $current, float $previous): string
     {
         $change = ($current - $previous) * 100;
 
-        return sprintf('%+0.1f pp', $change);
+        return SignedNumber::format($change) . ' pp';
     }
 
     private function formatSeconds(float $seconds): string
@@ -155,6 +156,6 @@ final class GA4ReportsOverviewStatsFilamentWidget extends BaseWidget implements 
             return (string) __('capell-ga4-reports::widgets.no_change');
         }
 
-        return sprintf('%+0.1fs', $change);
+        return SignedNumber::format($change) . 's';
     }
 }

@@ -6,6 +6,7 @@ namespace Capell\GA4Reports\Actions;
 
 use Capell\GA4Reports\Data\GA4ReportsConfigData;
 use Capell\GA4Reports\Settings\GA4ReportsSettings;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
@@ -23,29 +24,62 @@ final class ResolveGA4ReportsConfigAction
         try {
             /** @var GA4ReportsSettings $settings */
             $settings = resolve(GA4ReportsSettings::class);
-            $settingsRouteSlug = trim($settings->route_slug);
 
-            return new GA4ReportsConfigData(
-                enabled: $settings->enabled,
-                propertyId: trim($settings->property_id),
-                credentialsPath: trim($settings->credentials_path),
-                syncDays: max(1, $settings->sync_days),
-                routeSlug: $settingsRouteSlug !== '' ? $settingsRouteSlug : 'ga4-reports',
-            );
+            return $this->fromSettings($settings);
+        } catch (DecryptException) {
+            return $this->withoutUnreadableKey();
         } catch (Throwable) {
-            $propertyId = config('capell-ga4-reports.property_id');
-            $credentialsPath = config('capell-ga4-reports.credentials_path');
-            $syncDays = config('capell-ga4-reports.sync_days', 30);
-            $routeSlug = config('capell-ga4-reports.route_slug', 'ga4-reports');
-            $resolvedRouteSlug = is_string($routeSlug) ? trim($routeSlug) : '';
-
-            return new GA4ReportsConfigData(
-                enabled: config('capell-ga4-reports.enabled', false) === true,
-                propertyId: is_string($propertyId) ? trim($propertyId) : '',
-                credentialsPath: is_string($credentialsPath) ? trim($credentialsPath) : '',
-                syncDays: is_int($syncDays) ? max(1, $syncDays) : 30,
-                routeSlug: $resolvedRouteSlug !== '' ? $resolvedRouteSlug : 'ga4-reports',
-            );
+            return $this->fromConfig();
         }
+    }
+
+    private function fromSettings(GA4ReportsSettings $settings): GA4ReportsConfigData
+    {
+        $settingsRouteSlug = trim($settings->route_slug);
+
+        return new GA4ReportsConfigData(
+            enabled: $settings->enabled,
+            propertyId: trim($settings->property_id),
+            credentialsPath: trim($settings->credentials_path),
+            syncDays: max(1, $settings->sync_days),
+            routeSlug: $settingsRouteSlug !== '' ? $settingsRouteSlug : 'ga4-reports',
+            hasStoredKey: ($settings->service_account_key ?? '') !== '',
+        );
+    }
+
+    /** The key was saved under another APP_KEY. The other settings are still good, and the owner is told about the key. */
+    private function withoutUnreadableKey(): GA4ReportsConfigData
+    {
+        $saved = resolve(GA4ReportsSettings::class)->getRepository()->getPropertiesInGroup(GA4ReportsSettings::group());
+
+        return new GA4ReportsConfigData(
+            enabled: ($saved['enabled'] ?? false) === true,
+            propertyId: $this->text($saved['property_id'] ?? null),
+            credentialsPath: $this->text($saved['credentials_path'] ?? null),
+            syncDays: $this->days($saved['sync_days'] ?? null),
+            routeSlug: $this->text($saved['route_slug'] ?? null) ?: 'ga4-reports',
+            isKeyUnreadable: true,
+        );
+    }
+
+    private function fromConfig(): GA4ReportsConfigData
+    {
+        return new GA4ReportsConfigData(
+            enabled: config('capell-ga4-reports.enabled', false) === true,
+            propertyId: $this->text(config('capell-ga4-reports.property_id')),
+            credentialsPath: $this->text(config('capell-ga4-reports.credentials_path')),
+            syncDays: $this->days(config('capell-ga4-reports.sync_days')),
+            routeSlug: $this->text(config('capell-ga4-reports.route_slug')) ?: 'ga4-reports',
+        );
+    }
+
+    private function text(mixed $value): string
+    {
+        return is_string($value) ? trim($value) : '';
+    }
+
+    private function days(mixed $value): int
+    {
+        return is_int($value) ? max(1, $value) : 30;
     }
 }

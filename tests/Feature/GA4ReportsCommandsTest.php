@@ -7,6 +7,7 @@ use Capell\GA4Reports\Contracts\GA4ReportsDataClientInterface;
 use Capell\GA4Reports\Data\GA4ReportsCredentialsStatusData;
 use Capell\GA4Reports\Filament\Pages\GA4ReportsPage;
 use Capell\GA4Reports\Models\GA4ReportsSyncRun;
+use Capell\GA4Reports\Settings\GA4ReportsSettings;
 use Capell\GA4Reports\Tests\Fakes\FakeGA4ReportsDataClient;
 use Capell\GA4Reports\Tests\GA4ReportsTestCase;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
@@ -72,6 +73,19 @@ it('queues a sync from the dashboard page and tells the operator', function (): 
     Filament::setServingStatus();
     Route::get('/admin/ga4-reports', static fn (): string => '')->name('filament.admin.pages.ga4-reports');
     $this->actingAsAdmin();
+
+    $settings = new GA4ReportsSettings;
+    $settings->enabled = true;
+    $settings->property_id = '123456789';
+    app()->instance(GA4ReportsSettings::class, $settings);
+
+    // Without a key file the job would stop unseen, so nothing is promised.
+    Livewire::test(GA4ReportsPage::class)
+        ->callAction('syncNow')
+        ->assertNotified((string) __('capell-ga4-reports::sync.not_configured'));
+    Queue::assertNothingPushed();
+
+    $settings->credentials_path = '/srv/keys/ga4.json';
 
     Livewire::test(GA4ReportsPage::class)
         ->callAction('syncNow')

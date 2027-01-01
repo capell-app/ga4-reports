@@ -6,9 +6,9 @@ namespace Capell\GA4Reports\Actions;
 
 use Capell\GA4Reports\Settings\GA4ReportsSettings;
 use Illuminate\Support\Facades\File;
-use JsonException;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
+use SensitiveParameter;
 use Throwable;
 
 final class RedactGA4ReportsSyncErrorMessageAction
@@ -36,15 +36,15 @@ final class RedactGA4ReportsSyncErrorMessageAction
      */
     private function knownSensitiveValues(): array
     {
-        /** @var GA4ReportsSettings $settings */
-        $settings = app(GA4ReportsSettings::class);
-        $values = [$settings->credentials_path];
+        $config = ResolveGA4ReportsConfigAction::run();
+        $values = [$config->credentialsPath];
 
-        if ($settings->credentials_path !== '' && File::exists($settings->credentials_path)) {
-            $values = [
-                ...$values,
-                ...$this->credentialValues($settings->credentials_path),
-            ];
+        if ($config->hasStoredKey) {
+            $values = [...$values, ...$this->credentialValues((string) resolve(GA4ReportsSettings::class)->service_account_key)];
+        }
+
+        if ($config->credentialsPath !== '' && File::isFile($config->credentialsPath) && File::isReadable($config->credentialsPath)) {
+            $values = [...$values, ...$this->credentialValues(File::get($config->credentialsPath))];
         }
 
         return array_values(array_unique(array_filter(
@@ -56,14 +56,9 @@ final class RedactGA4ReportsSyncErrorMessageAction
     /**
      * @return list<string>
      */
-    private function credentialValues(string $credentialsPath): array
+    private function credentialValues(#[SensitiveParameter] string $contents): array
     {
-        try {
-            $contents = File::get($credentialsPath);
-            $credentials = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            return [];
-        }
+        $credentials = json_decode($contents, true);
 
         if (! is_array($credentials)) {
             return [];
@@ -79,7 +74,8 @@ final class RedactGA4ReportsSyncErrorMessageAction
             }
         }
 
-        return $values;
+        // A message can hold the key broken over lines in another way, so each line of it goes too.
+        return [...$values, ...array_map(trim(...), explode("\n", is_string($credentials['private_key'] ?? null) ? $credentials['private_key'] : ''))];
     }
 
     /**

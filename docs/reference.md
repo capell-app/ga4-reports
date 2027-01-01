@@ -37,6 +37,7 @@ GA4 Reports is an **Available** Capell package in the **Capell Marketing & Growt
 
 - `packages/ga4-reports/database/settings/2026_05_10_190853_01_create_ga4_reports_settings.php`
 - `packages/ga4-reports/database/settings/2026_10_02_000001_add_ga4_reports_sync_cron.php`
+- `packages/ga4-reports/database/settings/2026_12_30_000001_add_ga4_reports_service_account_key.php`
 
 ### Settings classes
 
@@ -52,6 +53,7 @@ GA4 Reports is an **Available** Capell package in the **Capell Marketing & Growt
 ### Filament classes
 
 - `GA4ReportsPage`
+- `GA4ReportsSettingsPage`
 - `GA4ReportsDashboardSettingsContributor`
 - `GA4ReportsSettingsSchema`
 - `BuildsGA4ReportsDashboardWindow`
@@ -72,8 +74,11 @@ GA4 Reports is an **Available** Capell package in the **Capell Marketing & Growt
 - `BuildGA4ReportsTrendAction`
 - `BuildGA4ReportsWindowAction`
 - `BuildTopGA4ReportsPagesAction`
+- `CheckGA4ReportsConnectionAction`
 - `CheckGA4ReportsCredentialsPathAction`
+- `DescribeGA4ReportsKeyAction`
 - `ExportGA4ReportsDigestCsvAction`
+- `ForgetUnreadableGA4ReportsKeyAction`
 - `PersistGA4ReportsDailyMetricAction`
 - `PersistGA4ReportsPageMetricAction`
 - `PruneGA4ReportsSyncRunsAction`
@@ -84,6 +89,7 @@ GA4 Reports is an **Available** Capell package in the **Capell Marketing & Growt
 ### Data objects
 
 - `GA4ReportsConfigData`
+- `GA4ReportsConnectionData`
 - `GA4ReportsCredentialsStatusData`
 - `GA4ReportsDailyMetricData`
 - `GA4ReportsDigestData`
@@ -115,6 +121,7 @@ GA4 Reports is an **Available** Capell package in the **Capell Marketing & Growt
 ### Manifest contributions
 
 - `admin-page: Capell\GA4Reports\Manifest\GA4ReportsAdminPageContribution`
+- `admin-page: Capell\GA4Reports\Manifest\GA4ReportsSettingsPageContribution`
 - `console-command: Capell\GA4Reports\Manifest\GA4ReportsConsoleCommandsContribution`
 - `dashboard-widget: Capell\GA4Reports\Manifest\GA4ReportsDashboardFilamentWidgetsContribution`
 - `health-check: Capell\GA4Reports\Manifest\GA4ReportsHealthContribution`

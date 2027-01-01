@@ -232,7 +232,7 @@ it('fails the configuration check when enabled without required settings', funct
 
     expect($result->passed)->toBeFalse()
         ->and($result->message)->toContain('property ID')
-        ->and($result->message)->toContain('credentials path');
+        ->and($result->message)->toContain('Google key');
 });
 
 it('fails the configuration check when the credentials file is not readable', function (): void {
@@ -242,7 +242,7 @@ it('fails the configuration check when the credentials file is not readable', fu
     $result = $check->configurationCheck();
 
     expect($result->passed)->toBeFalse()
-        ->and($result->message)->toContain('not readable');
+        ->and($result->message)->toContain('cannot be read');
 });
 
 it('fails the sync recency check when enabled without a successful sync', function (): void {

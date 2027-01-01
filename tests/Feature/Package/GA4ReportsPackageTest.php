@@ -8,6 +8,7 @@ use Capell\GA4Reports\Console\Commands\PruneGA4ReportsSyncRunsCommand;
 use Capell\GA4Reports\Console\Commands\SyncGA4ReportsCommand;
 use Capell\GA4Reports\Contracts\GA4ReportsDataClientInterface;
 use Capell\GA4Reports\Filament\Pages\GA4ReportsPage;
+use Capell\GA4Reports\Filament\Pages\GA4ReportsSettingsPage;
 use Capell\GA4Reports\Filament\Settings\GA4ReportsSettingsSchema;
 use Capell\GA4Reports\Filament\Widgets\GA4ReportsOverviewStatsFilamentWidget;
 use Capell\GA4Reports\Filament\Widgets\GA4ReportsSetupStatusFilamentWidget;
@@ -24,6 +25,7 @@ use Capell\GA4Reports\Manifest\GA4ReportsOverviewStatsContribution;
 use Capell\GA4Reports\Manifest\GA4ReportsRetentionScheduleContribution;
 use Capell\GA4Reports\Manifest\GA4ReportsScheduledSyncContribution;
 use Capell\GA4Reports\Manifest\GA4ReportsSettingsContribution;
+use Capell\GA4Reports\Manifest\GA4ReportsSettingsPageContribution;
 use Capell\GA4Reports\Models\GA4ReportsDailyMetric;
 use Capell\GA4Reports\Models\GA4ReportsPageMetric;
 use Capell\GA4Reports\Models\GA4ReportsSyncRun;
@@ -93,6 +95,9 @@ it('declares implemented GA4 reporting contributions and validates manifest cont
         ->and($contributions->contains(fn (array $contribution): bool => ($contribution['type'] ?? null) === 'admin-page'
             && ($contribution['class'] ?? null) === GA4ReportsAdminPageContribution::class
             && ($contribution['pageClass'] ?? null) === GA4ReportsPage::class))->toBeTrue()
+        ->and($contributions->contains(fn (array $contribution): bool => ($contribution['type'] ?? null) === 'admin-page'
+            && ($contribution['class'] ?? null) === GA4ReportsSettingsPageContribution::class
+            && ($contribution['pageClass'] ?? null) === GA4ReportsSettingsPage::class))->toBeTrue()
         ->and($contributions->contains(fn (array $contribution): bool => ($contribution['type'] ?? null) === 'dashboard-widget'
             && ($contribution['class'] ?? null) === GA4ReportsDashboardFilamentWidgetsContribution::class
             && in_array(GA4ReportsTrafficTrendFilamentWidget::class, $contribution['widgetClasses'] ?? [], true)
@@ -145,10 +150,11 @@ it('exposes default settings and setting migrations', function (): void {
     expect($settings->enabled)->toBeFalse()
         ->and($settings->property_id)->toBe('')
         ->and($settings->credentials_path)->toBe('')
+        ->and($settings->service_account_key)->toBeNull()
         ->and($settings->sync_days)->toBe(30)
         ->and($settings->sync_cron)->toBe('0 2 * * *')
         ->and($settings->route_slug)->toBe('ga4-reports')
-        ->and($provider->getSettingMigrations())->toBe(['2026_05_10_190853_01_create_ga4_reports_settings', '2026_10_02_000001_add_ga4_reports_sync_cron']);
+        ->and($provider->getSettingMigrations())->toBe(['2026_05_10_190853_01_create_ga4_reports_settings', '2026_10_02_000001_add_ga4_reports_sync_cron', '2026_12_30_000001_add_ga4_reports_service_account_key']);
 });
 
 it('persists the complete settings group after its shipped migrations', function (): void {
@@ -179,4 +185,22 @@ it('binds the null GA4 client until settings are configured', function (): void 
 
     expect(resolve(GA4ReportsDataClientInterface::class))
         ->toBeInstanceOf(GA4ReportsDataClient::class);
+});
+
+it('uses the key file the owner saved last, also in a worker that keeps running', function (): void {
+    $settings = new GA4ReportsSettings;
+    $settings->enabled = true;
+    $settings->property_id = '123456789';
+    $settings->credentials_path = '';
+    app()->instance(GA4ReportsSettings::class, $settings);
+
+    expect(resolve(GA4ReportsDataClientInterface::class)->isConfigured())->toBeFalse();
+
+    $settings->credentials_path = '/srv/keys/ga4.json';
+
+    // What Laravel's queue worker does between two jobs.
+    app()->forgetScopedInstances();
+    app()->instance(GA4ReportsSettings::class, $settings);
+
+    expect(resolve(GA4ReportsDataClientInterface::class)->isConfigured())->toBeTrue();
 });

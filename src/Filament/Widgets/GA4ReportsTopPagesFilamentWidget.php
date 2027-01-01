@@ -10,6 +10,7 @@ use Capell\GA4Reports\Actions\BuildTopGA4ReportsPagesAction;
 use Capell\GA4Reports\Data\GA4ReportsTopPageData;
 use Capell\GA4Reports\Data\GA4ReportsWindowData;
 use Capell\GA4Reports\Filament\Widgets\Concerns\BuildsGA4ReportsDashboardWindow;
+use Capell\GA4Reports\Support\SignedNumber;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
@@ -99,6 +100,6 @@ final class GA4ReportsTopPagesFilamentWidget extends BaseWidget implements Capel
 
         $change = (($current - $previous) / $previous) * 100;
 
-        return sprintf('%+0.1f%%', $change);
+        return SignedNumber::format($change) . '%';
     }
 }

@@ -7,7 +7,6 @@ use Capell\Admin\Enums\DashboardEnum;
 use Capell\Admin\Enums\DashboardWidgetSectionEnum;
 use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\Admin\Facades\CapellAdmin;
-use Capell\Admin\Support\Extensions\ExtensionManagementSurfaceRegistry;
 use Capell\Admin\Support\Extensions\ExtensionPageRegistry;
 use Capell\Core\Support\Settings\SettingsSchemaRegistry;
 use Capell\GA4Reports\Actions\BuildGA4ReportsWindowAction;
@@ -104,6 +103,24 @@ it('schedules syncs at the configured cadence and prunes daily', function (): vo
             ->and($prune?->expression)->toBe('0 0 * * *');
     });
 });
+
+it('keeps the schedule of the whole site running when the stored sync schedule is not one', function (): void {
+    InstalledRuntimeState::run(function (): void {
+        $app = InstalledRuntimeTestCase::boot(InstalledRuntimeParity::manifest('ga4-reports'), true);
+        configureGA4ReportsFilamentSettings();
+        $app->make(GA4ReportsSettings::class)->sync_cron = 'every night';
+
+        $schedule = $app->make(Schedule::class);
+
+        // Laravel asks every task whether it is due; one unreadable word used to stop them all here.
+        $schedule->dueEvents($app);
+
+        expect(collect($schedule->events())->contains(
+            fn ($event): bool => str_contains((string) $event->command, 'capell:ga4-reports-sync'),
+        ))->toBeTrue();
+    });
+});
+
 // Wednesday 6 May 2026: this week has two synced days (Monday and Tuesday), not seven.
 it('resolves registered overview stats against the dashboard default date range', function (): void {
     configureGA4ReportsFilamentSettings();
@@ -141,18 +158,18 @@ it('resolves registered overview stats against the dashboard default date range'
 
 it('registers GA4 extension pages and settings schema metadata', function (): void {
     $settingsRegistry = resolve(SettingsSchemaRegistry::class);
-    $settingsSurfaces = resolve(ExtensionManagementSurfaceRegistry::class)->surfacesForPackage('capell-app/ga4-reports');
 
     expect(resolve(ExtensionPageRegistry::class)->pagesForPackage('capell-app/ga4-reports'))
         ->toContain(GA4ReportsPage::class)
         ->and($settingsRegistry->getSettingsClass('ga4_reports'))->toBe(GA4ReportsSettings::class)
         ->and($settingsRegistry->getSchemas('ga4_reports'))->toContain(GA4ReportsSettingsSchema::class)
-        ->and($settingsRegistry->getMetadata('ga4_reports')?->packageName)->toBe('capell-app/ga4-reports')
-        ->and($settingsSurfaces[0]->settingsGroup ?? null)->toBe('ga4_reports');
+        ->and($settingsRegistry->getMetadata('ga4_reports')?->packageName)->toBe('capell-app/ga4-reports');
 });
 
-it('uses translated page labels and configured slug', function (): void {
+it('uses translated page labels, and keeps its address whatever an older setting says', function (): void {
     configureGA4ReportsFilamentSettings();
+    // With saved routes, an address from the settings took every admin screen down until they were cleared.
+    resolve(GA4ReportsSettings::class)->route_slug = 'numbers';
 
     expect(GA4ReportsPage::getSlug())->toBe('ga4-reports')
         ->and(GA4ReportsPage::getNavigationLabel())->toBe('GA4 Reports')
@@ -248,8 +265,7 @@ it('reports service account credential readiness without exposing the path', fun
     try {
         Livewire::test(GA4ReportsSetupStatusFilamentWidget::class)
             ->assertOk()
-            ->assertSee('Credentials file')
-            ->assertSee('Readable service-account JSON')
+            ->assertSee(__('capell-ga4-reports::settings.credentials_path_valid'))
             ->assertDontSee($credentialsPath);
     } finally {
         unlink($credentialsPath);
@@ -273,12 +289,12 @@ it('distinguishes unavailable GA4 observations in overview and setup', function 
         ]);
     }
 
-    $overview = Livewire::test(GA4ReportsOverviewStatsFilamentWidget::class);
+    $overview = Livewire::test(GA4ReportsOverviewStatsFilamentWidget::class, ['dashboardPeriod' => 'last_30_days']);
     $record = ga4OverviewSessionRecord($overview->instance());
     expect($record['value'])->toBe('—')
         ->and($record['comparison'])->toBe(__('capell-ga4-reports::widgets.comparison_unavailable'));
     $overview->assertSee(__('capell-ga4-reports::widgets.observation_' . $state));
-    Livewire::test(GA4ReportsSetupStatusFilamentWidget::class)->assertSee(__('capell-ga4-reports::widgets.observation_' . $state));
+    Livewire::test(GA4ReportsSetupStatusFilamentWidget::class, ['dashboardPeriod' => 'last_30_days'])->assertSee(__('capell-ga4-reports::widgets.observation_' . $state));
 })->with(['disabled', 'connect', 'never_synced', 'failed', 'empty']);
 
 it('preserves measured zero and gates comparisons on complete coverage of both periods', function (): void {
@@ -319,6 +335,32 @@ it('preserves measured zero and gates comparisons on complete coverage of both p
     $record = ga4OverviewSessionRecord(Livewire::test(GA4ReportsOverviewStatsFilamentWidget::class, ['dashboardPeriod' => 'last_30_days'])->instance());
     expect($record['value'])->toBe('300')
         ->and($record['comparison'])->toBe('+0.0%');
+});
+
+it('has figures on the report page on a Monday, and does not ask for a sync that cannot help', function (): void {
+    $this->actingAsAdmin();
+    configureGA4ReportsFilamentSettings();
+    // Monday 4 May 2026: no day of this week has finished.
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-05-04 12:00:00'));
+
+    GA4ReportsDailyMetric::query()->create(['property_id' => '123456789', 'metric_date' => '2026-05-03', 'sessions' => 12]);
+    GA4ReportsSyncRun::query()->create([
+        'property_id' => '123456789', 'status' => 'succeeded', 'window_start' => '2026-04-04', 'window_end' => '2026-05-03',
+        'started_at' => now(), 'finished_at' => now(),
+    ]);
+
+    $onThePage = ga4OverviewSessionRecord(Livewire::test(
+        GA4ReportsOverviewStatsFilamentWidget::class,
+        (new GA4ReportsPage)->getWidgetData(),
+    )->instance());
+
+    expect($onThePage['value'])->toBe('12');
+
+    Livewire::test(GA4ReportsOverviewStatsFilamentWidget::class, ['dashboardPeriod' => 'this_week'])
+        ->assertSee(__('capell-ga4-reports::widgets.observation_pending'))
+        ->assertDontSee(__('capell-ga4-reports::widgets.observation_empty'));
+
+    CarbonImmutable::setTestNow();
 });
 
 it('shows no data rather than a first-sync prompt when only another period has imported observations', function (): void {

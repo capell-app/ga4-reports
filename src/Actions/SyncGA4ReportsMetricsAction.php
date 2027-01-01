@@ -7,12 +7,16 @@ namespace Capell\GA4Reports\Actions;
 use Capell\GA4Reports\Contracts\GA4ReportsDataClientInterface;
 use Capell\GA4Reports\Data\GA4ReportsSyncResultData;
 use Capell\GA4Reports\Data\GA4ReportsWindowData;
+use Capell\GA4Reports\Enums\GA4ReportsProblem;
+use Capell\GA4Reports\Models\GA4ReportsPageMetric;
 use Capell\GA4Reports\Models\GA4ReportsSyncRun;
 use Capell\GA4Reports\Support\GA4ReportsDashboardCache;
+use Capell\GA4Reports\Support\Insights\TellsWhenPageMetricsWereCut;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsJob;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -30,6 +34,9 @@ final class SyncGA4ReportsMetricsAction implements ShouldBeUnique
     public int $jobTries = 3;
 
     public int $jobTimeout = 180;
+
+    /** Without an end, a worker that is stopped in the middle would block every later sync. */
+    public int $jobUniqueFor = 3600;
 
     public function getJobUniqueId(): string
     {
@@ -74,14 +81,33 @@ final class SyncGA4ReportsMetricsAction implements ShouldBeUnique
             );
             $dailyMetrics = $client->dailyMetrics($fetchWindow);
             $pageMetrics = $client->pageMetrics($fetchWindow);
+            $pagesWereCut = $client instanceof TellsWhenPageMetricsWereCut && $client->pageMetricsWereCut();
 
-            foreach ($dailyMetrics as $dailyMetric) {
-                PersistGA4ReportsDailyMetricAction::run($dailyMetric);
-            }
+            // Together or not at all, so a sync that stops half way leaves the last good figures.
+            DB::transaction(static function () use ($dailyMetrics, $fetchWindow, $pageMetrics, $pagesWereCut): void {
+                foreach ($dailyMetrics as $dailyMetric) {
+                    PersistGA4ReportsDailyMetricAction::run($dailyMetric);
+                }
 
-            foreach ($pageMetrics as $pageMetric) {
-                PersistGA4ReportsPageMetricAction::run($pageMetric);
-            }
+                if ($pageMetrics === []) {
+                    return;
+                }
+
+                // Google sent the whole period again: an address it no longer names would be counted beside the new ones.
+                // When its answer was cut, the quiet pages are missing from it, so what is stored of them stays.
+                if (! $pagesWereCut) {
+                    GA4ReportsPageMetric::query()
+                        ->where('property_id', $fetchWindow->propertyId)
+                        // Bare dates, so that the index on them serves; up to the next day, as SQLite can keep a time with them.
+                        ->where('metric_date', '>=', $fetchWindow->startsAt->toDateString())
+                        ->where('metric_date', '<', $fetchWindow->endsAt->addDay()->toDateString())
+                        ->delete();
+                }
+
+                foreach ($pageMetrics as $pageMetric) {
+                    PersistGA4ReportsPageMetricAction::run($pageMetric);
+                }
+            });
 
             $syncRun->update([
                 'status' => 'succeeded',
@@ -101,7 +127,7 @@ final class SyncGA4ReportsMetricsAction implements ShouldBeUnique
         } catch (Throwable $throwable) {
             $syncRun->update([
                 'status' => 'failed',
-                'error_message' => RedactGA4ReportsSyncErrorMessageAction::run($throwable),
+                'error_message' => $this->errorMessage($throwable),
                 'finished_at' => Date::now(),
             ]);
 
@@ -109,6 +135,15 @@ final class SyncGA4ReportsMetricsAction implements ShouldBeUnique
         } finally {
             $lock->release();
         }
+    }
+
+    /** The problem goes first, so that the screen can say it in the reader's language. */
+    private function errorMessage(Throwable $throwable): string
+    {
+        $problem = GA4ReportsProblem::of($throwable);
+        $message = RedactGA4ReportsSyncErrorMessageAction::run($throwable);
+
+        return $problem instanceof GA4ReportsProblem ? '[' . $problem->value . '] ' . $message : $message;
     }
 
     private function acquireLock(GA4ReportsWindowData $window): ?Lock

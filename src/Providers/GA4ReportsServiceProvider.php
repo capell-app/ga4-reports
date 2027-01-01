@@ -123,22 +123,16 @@ final class GA4ReportsServiceProvider extends AbstractPackageServiceProvider
 
     private function bindGA4ReportsClient(): self
     {
-        $this->app->singleton(GA4ReportsDataClientInterface::class, function (): GA4ReportsDataClientInterface {
+        // Made anew for every request and queued job: a worker that keeps running would go on with the key it
+        // read first, whatever the owner has saved since.
+        $this->app->scoped(GA4ReportsDataClientInterface::class, function (): GA4ReportsDataClientInterface {
             $resolvedConfig = ResolveGA4ReportsConfigAction::run();
 
-            if (! $resolvedConfig->enabled || $resolvedConfig->propertyId === '' || $resolvedConfig->credentialsPath === '') {
+            if (! $resolvedConfig->isConnected()) {
                 return new NullGA4ReportsDataClient;
             }
 
-            return new GA4ReportsDataClient([
-                'enabled' => $resolvedConfig->enabled,
-                'property_id' => $resolvedConfig->propertyId,
-                'credentials_path' => $resolvedConfig->credentialsPath,
-                'http_timeout' => config('capell-ga4-reports.http_timeout', 20),
-                'http_retry_times' => config('capell-ga4-reports.http_retry_times', 3),
-                'http_retry_delay_ms' => config('capell-ga4-reports.http_retry_delay_ms', 250),
-                'http_retry_max_delay_ms' => config('capell-ga4-reports.http_retry_max_delay_ms', 5000),
-            ]);
+            return GA4ReportsDataClient::fromSettings($resolvedConfig);
         });
 
         return $this;

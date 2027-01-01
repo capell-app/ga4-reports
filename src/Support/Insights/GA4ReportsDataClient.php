@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Capell\GA4Reports\Support\Insights;
 
 use Capell\GA4Reports\Contracts\GA4ReportsDataClientInterface;
+use Capell\GA4Reports\Data\GA4ReportsConfigData;
 use Capell\GA4Reports\Data\GA4ReportsDailyMetricData;
 use Capell\GA4Reports\Data\GA4ReportsPageMetricData;
 use Capell\GA4Reports\Data\GA4ReportsWindowData;
+use Capell\GA4Reports\Enums\GA4ReportsProblem;
 use Capell\GA4Reports\Exceptions\GA4ReportsApiException;
 use Capell\GA4Reports\Exceptions\GA4ReportsMissingAccessTokenException;
+use Capell\GA4Reports\Settings\GA4ReportsSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -19,18 +22,21 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
-use JsonException;
+use SensitiveParameter;
 use Throwable;
 
-final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
+final class GA4ReportsDataClient implements GA4ReportsDataClientInterface, TellsWhenPageMetricsWereCut
 {
     private const string SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
-
-    private const string TOKEN_URI = 'https://oauth2.googleapis.com/token';
 
     private const int PAGE_METRIC_PAGE_SIZE = 250;
 
     private const int MAX_PAGE_METRIC_ROWS = 5000;
+
+    /** The lengths the page metrics table keeps; one longer value would fail the whole sync. */
+    private const int MAX_PAGE_PATH_LENGTH = 512;
+
+    private const int MAX_PAGE_TITLE_LENGTH = 255;
 
     /**
      * @var list<int>
@@ -45,6 +51,8 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
         504,
     ];
 
+    private bool $pageMetricsWereCut = false;
+
     private ?string $accessToken = null;
 
     private int $accessTokenExpiresAt = 0;
@@ -53,14 +61,41 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
      * @param  array<string, mixed>  $config
      */
     public function __construct(
+        #[SensitiveParameter]
         private readonly array $config,
     ) {}
+
+    /** @return array<string, mixed> */
+    public function __debugInfo(): array
+    {
+        return array_diff_key($this->config, ['service_account_key' => null]);
+    }
+
+    /**
+     * The client for what the owner has saved.
+     *
+     * @param  array<string, mixed>  $overrides
+     */
+    public static function fromSettings(GA4ReportsConfigData $config, array $overrides = []): self
+    {
+        return new self([
+            'enabled' => $config->enabled,
+            'property_id' => $config->propertyId,
+            'credentials_path' => $config->credentialsPath,
+            'service_account_key' => $config->hasStoredKey ? resolve(GA4ReportsSettings::class)->service_account_key : null,
+            'http_timeout' => config('capell-ga4-reports.http_timeout', 20),
+            'http_retry_times' => config('capell-ga4-reports.http_retry_times', 3),
+            'http_retry_delay_ms' => config('capell-ga4-reports.http_retry_delay_ms', 250),
+            'http_retry_max_delay_ms' => config('capell-ga4-reports.http_retry_max_delay_ms', 5000),
+            ...$overrides,
+        ]);
+    }
 
     public function isConfigured(): bool
     {
         return ($this->config['enabled'] ?? false) === true
             && $this->configuredPropertyId() !== ''
-            && $this->configuredCredentialsPath() !== '';
+            && ($this->configuredKey() !== '' || $this->configuredCredentialsPath() !== '');
     }
 
     public function dailyMetrics(GA4ReportsWindowData $window): array
@@ -110,7 +145,12 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
             );
         }
 
-        return $metrics;
+        return $this->withQuietDays($metrics);
+    }
+
+    public function pageMetricsWereCut(): bool
+    {
+        return $this->pageMetricsWereCut;
     }
 
     public function pageMetrics(GA4ReportsWindowData $window): array
@@ -148,20 +188,86 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
 
             $metricDate = CarbonImmutable::createFromFormat('Ymd', $date);
 
-            $metrics[] = new GA4ReportsPageMetricData(
+            $metric = new GA4ReportsPageMetricData(
                 propertyId: $window->propertyId,
                 metricDate: $metricDate instanceof CarbonImmutable ? $metricDate : $window->startsAt,
-                pagePath: $pagePath,
-                pageTitle: is_string($pageTitle) && trim($pageTitle) !== '' ? $pageTitle : null,
+                pagePath: mb_substr($pagePath, 0, self::MAX_PAGE_PATH_LENGTH),
+                pageTitle: is_string($pageTitle) && trim($pageTitle) !== '' ? mb_substr($pageTitle, 0, self::MAX_PAGE_TITLE_LENGTH) : null,
                 totalUsers: $this->integerMetric($metricValues, 0),
                 sessions: $this->integerMetric($metricValues, 1),
                 screenPageViews: $this->integerMetric($metricValues, 2),
                 eventCount: $this->integerMetric($metricValues, 3),
                 conversions: $this->integerMetric($metricValues, 4),
             );
+            // MySQL and MariaDB take /About and /about for the same row, and the second would replace the first.
+            $key = $date . ' ' . mb_strtolower($metric->pagePath);
+            $known = $metrics[$key] ?? null;
+
+            $metrics[$key] = $known instanceof GA4ReportsPageMetricData ? $this->mergePageMetrics($known, $metric) : $metric;
         }
 
-        return $metrics;
+        return array_values($metrics);
+    }
+
+    /**
+     * Google sends one row for each title a page had that day, and one for each way its address was written. They are
+     * one page here, under the title and the address with the most views, which come first.
+     */
+    private function mergePageMetrics(GA4ReportsPageMetricData $first, GA4ReportsPageMetricData $second): GA4ReportsPageMetricData
+    {
+        return new GA4ReportsPageMetricData(
+            propertyId: $first->propertyId,
+            metricDate: $first->metricDate,
+            pagePath: $first->pagePath,
+            pageTitle: $first->pageTitle ?? $second->pageTitle,
+            totalUsers: $first->totalUsers + $second->totalUsers,
+            sessions: $first->sessions + $second->sessions,
+            screenPageViews: $first->screenPageViews + $second->screenPageViews,
+            eventCount: $first->eventCount + $second->eventCount,
+            conversions: $first->conversions + $second->conversions,
+        );
+    }
+
+    /**
+     * Google leaves out a day without visits. Between two days it did send, such a day is a counted nothing, not a
+     * missing figure; before the first and after the last it may still be on its way.
+     *
+     * @param  list<GA4ReportsDailyMetricData>  $metrics
+     * @return list<GA4ReportsDailyMetricData>
+     */
+    private function withQuietDays(array $metrics): array
+    {
+        $byDay = [];
+
+        foreach ($metrics as $metric) {
+            $byDay[$metric->metricDate->toDateString()] = $metric;
+        }
+
+        if (count($byDay) < 2) {
+            return $metrics;
+        }
+
+        ksort($byDay);
+        $first = $byDay[array_key_first($byDay)];
+        $lastDay = array_key_last($byDay);
+        $complete = [];
+
+        for ($day = $first->metricDate; $day->toDateString() <= $lastDay; $day = $day->addDay()) {
+            $complete[] = $byDay[$day->toDateString()] ?? new GA4ReportsDailyMetricData(
+                propertyId: $first->propertyId,
+                metricDate: $day,
+                totalUsers: 0,
+                sessions: 0,
+                screenPageViews: 0,
+                engagedSessions: 0,
+                engagementRate: 0.0,
+                averageSessionDuration: 0.0,
+                eventCount: 0,
+                conversions: 0,
+            );
+        }
+
+        return $complete;
     }
 
     /**
@@ -213,7 +319,7 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
             ->post('https://analyticsdata.googleapis.com/v1beta/properties/' . $window->propertyId . ':runReport', $payload);
 
         if (! $response->successful()) {
-            throw new GA4ReportsApiException($this->dataApiFailureMessage($response));
+            throw new GA4ReportsApiException($this->dataApiFailureMessage($response), $this->dataApiProblem($response));
         }
 
         /** @var list<array<string, mixed>> $rows */
@@ -229,13 +335,14 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
     {
         $rows = [];
         $offset = 0;
+        $this->pageMetricsWereCut = true;
         $orderBys = [[
             'metric' => ['metricName' => 'screenPageViews'],
             'desc' => true,
         ]];
 
         while ($offset < self::MAX_PAGE_METRIC_ROWS) {
-            $pageRows = $this->runReport($window, ['date', 'pagePathPlusQueryString', 'pageTitle'], [
+            $pageRows = $this->runReport($window, ['date', 'pagePath', 'pageTitle'], [
                 'totalUsers',
                 'sessions',
                 'screenPageViews',
@@ -246,6 +353,8 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
             $rows = array_merge($rows, $pageRows);
 
             if (count($pageRows) < self::PAGE_METRIC_PAGE_SIZE) {
+                $this->pageMetricsWereCut = false;
+
                 break;
             }
 
@@ -320,41 +429,11 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
         return is_numeric($value) ? (float) $value : 0.0;
     }
 
-    /**
-     * @return array{client_email:string,private_key:string}
-     */
-    private function credentials(): array
+    private function key(): ServiceAccountKey
     {
-        $credentialsPath = $this->configuredCredentialsPath();
+        $storedKey = $this->configuredKey();
 
-        if ($credentialsPath === '') {
-            return ['client_email' => '', 'private_key' => ''];
-        }
-
-        throw_unless(is_readable($credentialsPath), GA4ReportsApiException::class, 'GA4 Reports credentials file is not readable.');
-
-        try {
-            // capell-security-scan: local-stream reads the service-account credentials file at a configured local path
-            $contents = file_get_contents($credentialsPath);
-
-            throw_unless(is_string($contents), GA4ReportsApiException::class, 'GA4 Reports credentials file could not be read.');
-
-            /** @var array{client_email?:string,private_key?:string,token_uri?:string} $credentials */
-            $credentials = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            throw new GA4ReportsApiException('GA4 Reports credentials file contains invalid JSON.');
-        }
-
-        $clientEmail = is_string($credentials['client_email'] ?? null) ? $credentials['client_email'] : '';
-        $privateKey = is_string($credentials['private_key'] ?? null) ? $credentials['private_key'] : '';
-
-        throw_if($clientEmail === '' || $privateKey === '', GA4ReportsApiException::class, 'GA4 Reports credentials file is missing service account values.');
-        $this->validateTokenUri($credentials['token_uri'] ?? null);
-
-        return [
-            'client_email' => $clientEmail,
-            'private_key' => $privateKey,
-        ];
+        return $storedKey !== '' ? ServiceAccountKey::parse($storedKey) : ServiceAccountKey::fromFile($this->configuredCredentialsPath());
     }
 
     private function accessToken(): string
@@ -364,9 +443,9 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
             return $this->accessToken;
         }
 
-        $credentials = $this->credentials();
-        $cacheKey = $this->accessTokenCacheKey($credentials['client_email']);
-        $cachedAccessToken = $this->cachedAccessToken($cacheKey, $now);
+        $key = $this->key();
+        $cacheKey = $this->accessTokenCacheKey($key);
+        $cachedAccessToken = $this->usesTokenCache() ? $this->cachedAccessToken($cacheKey, $now) : null;
 
         if ($cachedAccessToken !== null) {
             return $cachedAccessToken;
@@ -374,12 +453,12 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
 
         $issuedAt = $now;
         $assertion = $this->jwt([
-            'iss' => $credentials['client_email'],
+            'iss' => $key->clientEmail,
             'scope' => self::SCOPE,
-            'aud' => self::TOKEN_URI,
+            'aud' => ServiceAccountKey::TOKEN_URI,
             'iat' => $issuedAt,
             'exp' => $issuedAt + 3600,
-        ], $credentials['private_key']);
+        ], $key->privateKey);
 
         $response = Http::asForm()
             ->withoutRedirecting()
@@ -390,13 +469,13 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
                 fn (Throwable $exception, PendingRequest $request, ?string $method): bool => $this->shouldRetryHttpException($exception),
                 throw: false,
             )
-            ->post(self::TOKEN_URI, [
+            ->post(ServiceAccountKey::TOKEN_URI, [
                 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
                 'assertion' => $assertion,
             ]);
 
         if (! $response->successful()) {
-            throw new GA4ReportsApiException($this->tokenFailureMessage($response));
+            throw new GA4ReportsApiException($this->tokenFailureMessage($response), $this->tokenProblem($response));
         }
 
         $accessToken = $response->json('access_token');
@@ -460,13 +539,21 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
         );
     }
 
-    private function accessTokenCacheKey(string $clientEmail): string
+    /** A new key of the same account asks Google again, so a key that was taken back is not covered by the old answer. */
+    private function accessTokenCacheKey(ServiceAccountKey $key): string
     {
         return 'capell-ga4-reports:access-token:' . hash('sha256', implode('|', [
-            $clientEmail,
-            self::TOKEN_URI,
+            $key->clientEmail,
+            hash('sha256', $key->privateKey),
+            ServiceAccountKey::TOKEN_URI,
             self::SCOPE,
         ]));
+    }
+
+    /** A check of the connection asks Google itself, and not what it answered up to an hour ago. */
+    private function usesTokenCache(): bool
+    {
+        return ($this->config['uses_token_cache'] ?? true) === true;
     }
 
     private function tokenCacheStore(): ?string
@@ -479,7 +566,7 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
     /**
      * @param  array<string, mixed>  $claims
      */
-    private function jwt(array $claims, string $privateKey): string
+    private function jwt(array $claims, #[SensitiveParameter] string $privateKey): string
     {
         $segments = [
             $this->base64UrlEncode(json_encode(['alg' => 'RS256', 'typ' => 'JWT'], JSON_THROW_ON_ERROR)),
@@ -491,6 +578,7 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
             $privateKeyResource !== false,
             GA4ReportsApiException::class,
             'GA4 Reports credentials private key could not sign authentication token.',
+            GA4ReportsProblem::KeyUnusable,
         );
 
         $signature = '';
@@ -500,6 +588,7 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
             $signed && $signature !== '',
             GA4ReportsApiException::class,
             'GA4 Reports credentials private key could not sign authentication token.',
+            GA4ReportsProblem::KeyUnusable,
         );
 
         $segments[] = $this->base64UrlEncode($signature);
@@ -519,24 +608,18 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
         return is_string($propertyId) ? trim($propertyId) : '';
     }
 
+    private function configuredKey(): string
+    {
+        $key = $this->config['service_account_key'] ?? null;
+
+        return is_string($key) ? $key : '';
+    }
+
     private function configuredCredentialsPath(): string
     {
         $credentialsPath = $this->config['credentials_path'] ?? null;
 
         return is_string($credentialsPath) ? trim($credentialsPath) : '';
-    }
-
-    private function validateTokenUri(mixed $tokenUri): void
-    {
-        if ($tokenUri === null) {
-            return;
-        }
-
-        throw_unless(
-            is_string($tokenUri) && trim($tokenUri) === self::TOKEN_URI,
-            GA4ReportsApiException::class,
-            'GA4 Reports credentials file contains an unsupported service account token endpoint.',
-        );
     }
 
     private function httpTimeout(): int
@@ -633,6 +716,29 @@ final class GA4ReportsDataClient implements GA4ReportsDataClientInterface
         }
 
         return 'GA4 Reports token request failed with HTTP status ' . $response->status() . '.';
+    }
+
+    private function dataApiProblem(Response $response): GA4ReportsProblem
+    {
+        return match (true) {
+            $this->isQuotaResponse($response) => GA4ReportsProblem::Busy,
+            $response->status() === 401 => GA4ReportsProblem::KeyRefused,
+            // Google says the same of a property that is not there as of one the key may not read.
+            $response->status() === 403 => in_array('SERVICE_DISABLED', (array) data_get($response->json(), 'error.details.*.reason'), true)
+                ? GA4ReportsProblem::ApiSwitchedOff
+                : GA4ReportsProblem::AccessMissing,
+            $response->clientError() => GA4ReportsProblem::PropertyUnknown,
+            default => GA4ReportsProblem::Unreachable,
+        };
+    }
+
+    private function tokenProblem(Response $response): GA4ReportsProblem
+    {
+        return match (true) {
+            $this->isQuotaResponse($response) => GA4ReportsProblem::Busy,
+            $response->clientError() => GA4ReportsProblem::KeyRefused,
+            default => GA4ReportsProblem::Unreachable,
+        };
     }
 
     private function isQuotaResponse(Response $response): bool

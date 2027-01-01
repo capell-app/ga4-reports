@@ -4,11 +4,11 @@
 
 Your Capell admin gets a Google Analytics page with overview figures, a traffic trend and a table of your most-viewed pages. You can answer a colleague without opening another site. It reads from a Google Analytics 4 property that already collects data from your site.
 
-It also needs a key file for a Google service account with read access. Your developer or host saves that file on the server, and you enter its path in settings. Refreshing the figures needs background jobs running on your server.
+It also needs a key file for a Google service account with read access. The settings say where in Google to get it, and you choose the file or paste its text there. Refreshing the figures needs background jobs running on your server.
 
 Super Admins see the page and can give other administrators access. The same cards can sit on the main dashboard, and neither shows on your public pages. The overview says how many days of the period have been imported so far.
 
-The figures are a copy of finished days up to yesterday, refreshed overnight by default. A button on the page fetches the latest on request, and a note shows when the last refresh finished and what went wrong if one failed. The overview then gives you page views, sessions and engagement for this week.
+The figures are a copy of finished days up to yesterday, refreshed overnight by default. A button on the page fetches the latest on request, and a note shows when the last refresh finished and what went wrong if one failed. The overview then gives you page views, sessions and engagement for the last 30 days.
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/ga4-reports).
 - **Licence:** Published under MIT in `composer.json`.
@@ -48,11 +48,12 @@ A replaceable data-client contract and focused sync and report Actions keep exte
 - GA4 Reports settings (admin).
 - GA4 Reports top pages detail (admin).
 - GA4 Reports dashboard page with admin sidebar menu open (admin).
+- Close-up of the Analytics overview table (admin).
 
 ## Install Impact
 
 - Required packages: `capell-app/admin`, `capell-app/core`.
-- Admin navigation: declares `admin-page: GA4ReportsAdminPageContribution`; each Filament page or resource controls its own navigation visibility.
+- Admin navigation: declares `admin-page: GA4ReportsAdminPageContribution`, `admin-page: GA4ReportsSettingsPageContribution`; each Filament page or resource controls its own navigation visibility.
 - Admin/editor extensions: `dashboard-widget: GA4ReportsDashboardFilamentWidgetsContribution`, `overview-stat: GA4ReportsOverviewStatsContribution`.
 - Permissions: `View:GA4ReportsPage`.
 - Public routes: none declared.

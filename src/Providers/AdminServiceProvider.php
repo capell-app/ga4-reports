@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Capell\GA4Reports\Providers;
 
 use Capell\Admin\Contracts\DashboardSettingsContributor;
-use Capell\Admin\Data\Extensions\ExtensionManagementSurfaceData;
+use Capell\Admin\Data\AdminSurfaceContributionData;
 use Capell\Admin\Data\MarketingStudioActionData;
 use Capell\Admin\Enums\DashboardEnum;
 use Capell\Admin\Enums\MarketingStudioSectionEnum;
@@ -19,12 +19,14 @@ use Capell\GA4Reports\Console\Commands\PruneGA4ReportsSyncRunsCommand;
 use Capell\GA4Reports\Console\Commands\SyncGA4ReportsCommand;
 use Capell\GA4Reports\Data\GA4ReportsOverviewData;
 use Capell\GA4Reports\Filament\Pages\GA4ReportsPage;
+use Capell\GA4Reports\Filament\Pages\GA4ReportsSettingsPage;
 use Capell\GA4Reports\Filament\Settings\Contributors\GA4ReportsDashboardSettingsContributor;
 use Capell\GA4Reports\Filament\Widgets\GA4ReportsSetupStatusFilamentWidget;
 use Capell\GA4Reports\Filament\Widgets\GA4ReportsTopPagesFilamentWidget;
 use Capell\GA4Reports\Filament\Widgets\GA4ReportsTrafficTrendFilamentWidget;
 use Capell\GA4Reports\Settings\GA4ReportsSettings;
 use Carbon\CarbonImmutable;
+use Cron\CronExpression;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Number;
 use Illuminate\Support\ServiceProvider;
@@ -77,12 +79,9 @@ final class AdminServiceProvider extends ServiceProvider
     private function registerPages(): self
     {
         CapellAdmin::registerExtensionPage(GA4ReportsServiceProvider::$packageName, GA4ReportsPage::class);
-        CapellAdmin::registerExtensionManagementSurface(ExtensionManagementSurfaceData::settings(
-            packageName: GA4ReportsServiceProvider::$packageName,
-            label: 'capell-ga4-reports::settings.title',
-            settingsGroup: 'ga4_reports',
-            icon: 'heroicon-o-chart-bar-square',
-        ));
+        // The panel finds a package's pages by itself, but leaves out the ones that extend a settings page. This one is the
+        // only place for these settings: a form in the list of extensions could not check the connection or remove the key.
+        CapellAdmin::contributeToAdminSurface(AdminSurfaceContributionData::page(GA4ReportsSettingsPage::class));
 
         return $this;
     }
@@ -200,7 +199,8 @@ final class AdminServiceProvider extends ServiceProvider
             $settings = resolve(GA4ReportsSettings::class);
             $syncCron = trim($settings->sync_cron);
 
-            if ($syncCron !== '') {
+            // Laravel stops the whole schedule at a word it cannot read, so a stored one never reaches it.
+            if (CronExpression::isValidExpression($syncCron)) {
                 return $syncCron;
             }
         } catch (Throwable) {
@@ -210,6 +210,6 @@ final class AdminServiceProvider extends ServiceProvider
         $configured = config('capell-ga4-reports.sync_cron', '0 2 * * *');
         $syncCron = is_string($configured) ? trim($configured) : '';
 
-        return $syncCron !== '' ? $syncCron : '0 2 * * *';
+        return CronExpression::isValidExpression($syncCron) ? $syncCron : '0 2 * * *';
     }
 }

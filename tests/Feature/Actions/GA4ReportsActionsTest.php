@@ -18,6 +18,7 @@ use Capell\GA4Reports\Models\GA4ReportsDailyMetric;
 use Capell\GA4Reports\Models\GA4ReportsPageMetric;
 use Capell\GA4Reports\Models\GA4ReportsSyncRun;
 use Capell\GA4Reports\Settings\GA4ReportsSettings;
+use Capell\GA4Reports\Support\Insights\TellsWhenPageMetricsWereCut;
 use Capell\GA4Reports\Tests\Fakes\FakeGA4ReportsDataClient;
 use Capell\GA4Reports\Tests\GA4ReportsTestCase;
 use Carbon\CarbonImmutable;
@@ -121,6 +122,81 @@ it('syncs GA4 metrics idempotently into local reporting tables', function (): vo
         ->and(GA4ReportsSyncRun::query()->where('status', 'succeeded')->count())->toBe(2)
         ->and(GA4ReportsDailyMetric::query()->first()?->screen_page_views)->toBe(30)
         ->and(GA4ReportsPageMetric::query()->first()?->page_path)->toBe('/about');
+});
+
+it('replaces the period it fetched, and keeps the days before it', function (): void {
+    Date::setTestNow(Date::create(2026, 5, 5, 12, 0, 0));
+    configureGA4ReportsSettings();
+
+    foreach (['2026-05-04' => '/pricing?from=advert', '2026-04-01' => '/old-news'] as $day => $path) {
+        GA4ReportsPageMetric::query()->create([
+            'property_id' => '123456789',
+            'metric_date' => $day,
+            'page_path' => $path,
+            'screen_page_views' => 9,
+        ]);
+    }
+
+    app()->instance(GA4ReportsDataClientInterface::class, new FakeGA4ReportsDataClient(
+        configured: true,
+        pageMetrics: [
+            new GA4ReportsPageMetricData(
+                propertyId: '123456789',
+                metricDate: CarbonImmutable::parse('2026-05-04'),
+                pagePath: '/pricing',
+                pageTitle: 'Pricing',
+                totalUsers: 8,
+                sessions: 12,
+                screenPageViews: 31,
+                eventCount: 40,
+                conversions: 2,
+            ),
+        ],
+    ));
+
+    SyncGA4ReportsMetricsAction::run();
+    Date::setTestNow();
+
+    // The views of the advert address are part of the 31 now: listed as well, they would count twice.
+    expect(GA4ReportsPageMetric::query()->orderBy('page_path')->pluck('page_path')->all())->toBe(['/old-news', '/pricing']);
+});
+
+it('keeps the quiet pages when Google has more rows than one sync fetches', function (): void {
+    // Bug caught: the sync deleted the whole period and wrote back only the most viewed rows.
+    Date::setTestNow(Date::create(2026, 5, 5, 12, 0, 0));
+    configureGA4ReportsSettings();
+    GA4ReportsPageMetric::query()->create(['property_id' => '123456789', 'metric_date' => '2026-05-04', 'page_path' => '/quiet', 'screen_page_views' => 1]);
+    $busy = new GA4ReportsPageMetricData(propertyId: '123456789', metricDate: CarbonImmutable::parse('2026-05-04'), pagePath: '/busy', pageTitle: 'Busy', totalUsers: 8, sessions: 12, screenPageViews: 31, eventCount: 40, conversions: 2);
+
+    app()->instance(GA4ReportsDataClientInterface::class, new class($busy) implements GA4ReportsDataClientInterface, TellsWhenPageMetricsWereCut
+    {
+        public function __construct(private readonly GA4ReportsPageMetricData $busy) {}
+
+        public function isConfigured(): bool
+        {
+            return true;
+        }
+
+        public function dailyMetrics(GA4ReportsWindowData $window): array
+        {
+            return [];
+        }
+
+        public function pageMetrics(GA4ReportsWindowData $window): array
+        {
+            return [$this->busy];
+        }
+
+        public function pageMetricsWereCut(): bool
+        {
+            return true;
+        }
+    });
+
+    SyncGA4ReportsMetricsAction::run();
+    Date::setTestNow();
+
+    expect(GA4ReportsPageMetric::query()->orderBy('page_path')->pluck('page_path')->all())->toBe(['/busy', '/quiet']);
 });
 
 it('persists GA4 metrics through natural keys', function (): void {

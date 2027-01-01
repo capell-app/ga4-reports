@@ -22,28 +22,31 @@ This guide is for owners and operators who want to read their Google Analytics n
 ### How to check whether analytics is connected
 
 1. Open **Reports > GA4 Reports**.
-2. Find the setup status panel. It tells you whether GA4 Reports is **Configured**, shows the **Credentials file** state, the **Last status** of the sync, the **Last sync** time, and any **Last error**.
+2. Find the setup status panel. It tells you whether GA4 Reports is **Configured**, shows the state of the **Key**, the **Last status** of the sync, the **Last sync** time, and any **Last error**.
 3. If it reports that GA4 Reports is not configured, no numbers will appear until you finish the settings below.
 
 ![A site owner distinguishes not-configured and configured GA4 states before enabling sync.](screenshots/ga4-reports-setup-status.png)
 
 ### How to connect your Google Analytics
 
-1. Go to **Settings** in the admin and find the **GA4 Reports** section.
-2. Turn on **Enable GA4 Reports reporting**.
-3. Enter your **GA4 property ID** (the numeric property ID, without any prefix).
-4. Set the **Service account credentials path** to where the analytics credentials file is stored on the server. Ask your developer for this if you are not sure.
-5. Save the settings.
+1. Open **Reports > GA4 Reports** and select **GA4 Reports settings**. You also find it in **Settings**.
+2. Select **Switch on the Data API** and switch it on in Google Cloud.
+3. Select **Service accounts in Google Cloud**. Make a service account, open its Keys tab and create a key of the type JSON. Google gives you a file.
+4. Back in Capell, select **Choose the file**, or paste all of the file's text into **Key file**. Enter your **GA4 property ID**, which has digits only, and save.
+5. The screen now shows the address of the service account. In Google Analytics, open Admin, then Property access management, and add that address with the role Viewer.
+6. Select **Check the connection**. Google's answer, or what to do next, appears as a message.
+7. Turn on **Fetch figures from Google Analytics** and save.
 
-![A site owner configures property ID, credentials path, route slug, sync window, and enabled state.](screenshots/ga4-reports-settings.png)
+The key is stored encrypted and is not shown again. To use another one, enter it and save. **Remove key** takes it out of Capell; delete it in Google Cloud too if nobody should use it any more.
+
+![A site owner enters the key from Google, the property ID and the schedule.](screenshots/ga4-reports-settings.png)
 
 ### How to choose how much data and how often it syncs
 
-1. Go to **System > GA4 Reports**.
+1. Open **GA4 Reports settings** and open **Advanced**.
 2. Set the **Sync window** to control how many days of data the reports cover.
 3. Set the **Sync schedule** to the cron expression that controls how often the figures refresh from Google Analytics. The default refreshes once a day in the early morning; ask your developer for help if you do not work with cron schedules.
-4. If you want the reports page to live at a different address, change the **Admin page slug**.
-5. Save the settings.
+4. Save the settings.
 
 ### How to refresh the numbers now
 
@@ -54,13 +57,13 @@ This guide is for owners and operators who want to read their Google Analytics n
 
 ## Troubleshooting
 
-| What you see                               | What it means                                                         | What to do                                                                                                                                        |
-| ------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No numbers appear on the reports page      | GA4 Reports is not connected yet                                      | Turn on **Enable GA4 Reports reporting** and fill in the **GA4 property ID** and **Service account credentials path** in **System > GA4 Reports** |
-| The setup status shows a **Last error**    | The last sync to Google Analytics did not work                        | Read the **Last error** text, then check the credentials path and property ID with your developer                                                 |
-| **Last sync** shows **Never**              | No sync has run since the connection was set up                       | Click **Sync now**, or wait for the next scheduled sync                                                                                           |
-| A message says the sync is already running | A sync started by the schedule or another person is still in progress | Wait for it to finish, then check the **Last sync** time                                                                                          |
-| The numbers look out of date               | The latest scheduled sync has not run yet                             | Click **Sync now** to fetch fresh figures, or check the setup status panel                                                                        |
-| A metric is unfamiliar                     | The figure measures one part of visitor behaviour                     | Note what it measures before acting; for example **Engagement rate** is the share of sessions that were active                                    |
+| What you see                               | What it means                                                         | What to do                                                                                                     |
+| ------------------------------------------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| No numbers appear on the reports page      | GA4 Reports is not connected yet                                      | Open **GA4 Reports settings**, follow the three steps and turn on **Fetch figures from Google Analytics**      |
+| The setup status shows a **Last error**    | The last sync to Google Analytics did not work                        | Read the **Last error** text, which says what to do, then select **Check the connection** in the settings      |
+| **Last sync** shows **Never**              | No sync has run since the connection was set up                       | Click **Sync now**, or wait for the next scheduled sync                                                        |
+| A message says the sync is already running | A sync started by the schedule or another person is still in progress | Wait for it to finish, then check the **Last sync** time                                                       |
+| The numbers look out of date               | The latest scheduled sync has not run yet                             | Click **Sync now** to fetch fresh figures, or check the setup status panel                                     |
+| A metric is unfamiliar                     | The figure measures one part of visitor behaviour                     | Note what it measures before acting; for example **Engagement rate** is the share of sessions that were active |
 
 The digest and its CSV export are developer actions, `BuildGA4ReportsDigestAction` and `ExportGA4ReportsDigestCsvAction`. The admin has no button or schedule for them yet. Their CSV includes availability and observed/expected day counts, empty metric cells for missing observations, and `0` for a measured zero.

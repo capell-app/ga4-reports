@@ -7,15 +7,15 @@ namespace Capell\GA4Reports\Filament\Widgets;
 use Capell\Admin\Contracts\CapellFilamentWidgetContract;
 use Capell\Admin\Filament\Concerns\GatedByRoleAndSettings;
 use Capell\GA4Reports\Actions\BuildGA4ReportsOverviewAction;
-use Capell\GA4Reports\Actions\CheckGA4ReportsCredentialsPathAction;
+use Capell\GA4Reports\Actions\DescribeGA4ReportsKeyAction;
 use Capell\GA4Reports\Actions\ResolveGA4ReportsConfigAction;
+use Capell\GA4Reports\Enums\GA4ReportsProblem;
 use Capell\GA4Reports\Filament\Widgets\Concerns\BuildsGA4ReportsDashboardWindow;
 use Capell\GA4Reports\Models\GA4ReportsSyncRun;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 use Override;
 
 final class GA4ReportsSetupStatusFilamentWidget extends BaseWidget implements CapellFilamentWidgetContract
@@ -57,7 +57,7 @@ final class GA4ReportsSetupStatusFilamentWidget extends BaseWidget implements Ca
     {
         $config = ResolveGA4ReportsConfigAction::run();
         $latestRun = GA4ReportsSyncRun::query()->where('property_id', $config->propertyId)->latest('started_at')->latest('id')->first();
-        $credentialsStatus = CheckGA4ReportsCredentialsPathAction::run($config->credentialsPath);
+        $credentialsStatus = DescribeGA4ReportsKeyAction::run($config);
 
         $records = collect([
             [
@@ -68,7 +68,7 @@ final class GA4ReportsSetupStatusFilamentWidget extends BaseWidget implements Ca
             [
                 'id' => 'configured',
                 'label' => (string) __('capell-ga4-reports::widgets.configured'),
-                'value' => $config->enabled && $config->propertyId !== '' && $config->credentialsPath !== ''
+                'value' => $config->isConnected()
                     ? (string) __('capell-ga4-reports::widgets.yes')
                     : (string) __('capell-ga4-reports::widgets.no'),
             ],
@@ -92,7 +92,7 @@ final class GA4ReportsSetupStatusFilamentWidget extends BaseWidget implements Ca
             [
                 'id' => 'last-status',
                 'label' => (string) __('capell-ga4-reports::widgets.last_status'),
-                'value' => $latestRun instanceof GA4ReportsSyncRun ? $latestRun->status : (string) __('capell-ga4-reports::widgets.not_available'),
+                'value' => $latestRun instanceof GA4ReportsSyncRun ? $this->statusLabel($latestRun->status) : (string) __('capell-ga4-reports::widgets.not_available'),
             ],
         ]);
 
@@ -105,10 +105,15 @@ final class GA4ReportsSetupStatusFilamentWidget extends BaseWidget implements Ca
             $records->push([
                 'id' => 'last-error',
                 'label' => (string) __('capell-ga4-reports::widgets.last_error'),
-                'value' => Str::limit(trim($latestRun->error_message), 180),
+                'value' => GA4ReportsProblem::sentenceFor($latestRun->error_message),
             ]);
         }
 
         return $records;
+    }
+
+    private function statusLabel(string $status): string
+    {
+        return in_array($status, ['running', 'succeeded', 'failed'], true) ? (string) __('capell-ga4-reports::widgets.status_' . $status) : $status;
     }
 }

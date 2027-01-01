@@ -9,6 +9,7 @@ use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
 use Capell\Core\Enums\Diagnostics\DoctorCheckSeverity;
 use Capell\Core\Facades\CapellCore;
 use Capell\GA4Reports\Actions\CheckGA4ReportsCredentialsPathAction;
+use Capell\GA4Reports\Actions\DescribeGA4ReportsKeyAction;
 use Capell\GA4Reports\Actions\ResolveGA4ReportsConfigAction;
 use Capell\GA4Reports\Contracts\GA4ReportsDataClientInterface;
 use Capell\GA4Reports\Data\GA4ReportsConfigData;
@@ -131,19 +132,19 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
                 label: 'GA4 Reports: settings valid',
                 passed: false,
                 message: 'GA4 Reports is enabled but missing required settings: ' . implode(', ', $missingSettings) . '.',
-                remediation: 'Set the GA4 property ID and service-account credentials path in the GA4 Reports settings.',
+                remediation: 'Enter the property ID and the key from Google in the GA4 Reports settings.',
                 id: 'legacy.ga4.reports.configuration',
             );
         }
 
-        $credentialsStatus = CheckGA4ReportsCredentialsPathAction::run($config->credentialsPath);
+        $credentialsStatus = DescribeGA4ReportsKeyAction::run($config);
 
         if (! $credentialsStatus->readable) {
             return new DoctorCheckResultData(
                 label: 'GA4 Reports: settings valid',
                 passed: false,
-                message: 'GA4 Reports is enabled but the configured service-account credentials file is not readable.',
-                remediation: 'Confirm the service-account JSON exists at the configured path and is readable by the application.',
+                message: 'GA4 Reports is enabled but its Google key cannot be read.',
+                remediation: 'Enter the key again in the GA4 Reports settings, or make the key file on the server readable by the application.',
                 id: 'legacy.ga4.reports.configuration',
             );
         }
@@ -263,13 +264,13 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
 
         if (
             $this->missingConfigurationKeys($config) !== []
-            || ! CheckGA4ReportsCredentialsPathAction::run($config->credentialsPath)->valid
+            || ! DescribeGA4ReportsKeyAction::run($config)->valid
         ) {
             return new DoctorCheckResultData(
                 label: 'GA4 Reports: report data service available',
                 passed: false,
                 message: 'GA4 Reports is enabled but local credentials are not ready for a data-client probe.',
-                remediation: 'Set the GA4 property ID and a readable service-account JSON path in the GA4 Reports settings.',
+                remediation: 'Enter the property ID and the key from Google in the GA4 Reports settings.',
                 id: 'legacy.ga4.reports.data.client',
             );
         }
@@ -292,7 +293,7 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
                 label: 'GA4 Reports: report data service available',
                 passed: false,
                 message: 'The GA4 Reports data client resolved but reports that it is not configured.',
-                remediation: 'Confirm the service-account settings are loaded before the data client singleton is resolved.',
+                remediation: 'Confirm the service-account settings are loaded before the data client is resolved.',
                 id: 'legacy.ga4.reports.data.client',
             );
         }
@@ -375,8 +376,8 @@ final class Ga4ReportsHealthCheck implements ChecksExtensionHealth
             $missing[] = 'property ID';
         }
 
-        if ($config->credentialsPath === '') {
-            $missing[] = 'credentials path';
+        if (! $config->hasKey() && ! $config->isKeyUnreadable) {
+            $missing[] = 'Google key';
         }
 
         return $missing;
